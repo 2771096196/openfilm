@@ -102,7 +102,7 @@ import { FilmInspector, type ClipMotionHost as InspectorMotion, type ManySpeed }
 import { Timeline, timelineFitHeight, timelineMinimumHeight, type ClipLanes, type MotionKeyEase, type MotionKeysHost, type TimelineCommands, type TimelineHistory } from './Timeline';
 import { requestDevelopTool, developToolGroup, addOpticsTool, subscribeDevelopToolDrops } from '../lib/develop-tool';
 import { developOf, normalize as normalizeDevelop, maskOf as developMask, sourceKey as developSourceKey } from '@openfilm/film/finishing/develop/settings';
-import { requestInspectorSection, AddedTabs, type AddedTab } from './InspectorWorkspace';
+import { AddedTabs, type AddedTab } from './InspectorWorkspace';
 import { trackHeightsOf } from '../lib/track-heights';
 import { useEditorTools } from './use-editor-tools';
 import { trackFlagStep, type SessionTimeline } from './OperationHistory';
@@ -1504,7 +1504,7 @@ export function ProjectView({ projectId, conversation = null, onProject }: {
         setInspectorContent('selection');
         setInspectorOpen(true);
         requestDevelopTool(b.clipId!,group);
-        requestAnimationFrame(() => requestInspectorSection('develop'));
+        requestAnimationFrame(() => openSection('develop'));
         toast.show(t('plugin.cut.clipAttrs.effectAdded').replace('{name}', (moveLanguage === 'zh-CN' ? zhNames : enNames)[type]!));
       }).catch((error: unknown) => toast.showError(error instanceof Error ? error.message : String(error)));
       return true;
@@ -5779,16 +5779,24 @@ export function ProjectView({ projectId, conversation = null, onProject }: {
                       onReselect={reselect}
                       templateSection={templateSection}
                       motionSection={motionSection}
-                      portraitSection={(block) => {
-                        const raw = block.clipId ? filmClipOf(block.clipId) : null;
-                        if (!raw || block.kind !== 'video' || !block.loc) return null;
-                        if (/\.(png|jpe?g|webp|gif|avif)([?#]|$)/i.test(raw.src)) return <DevelopSection key={raw.id} projectId={projectId} clip={raw} onCommit={(change) => editClips([{loc:block.loc!,prop:'develop',value:change}])} />;
-                        return <React.Fragment key={raw.id}><DenoiseSection projectId={projectId} clip={raw}
-                          onCommit={(change) => editClips([{ loc: block.loc!, prop: 'denoise', value: change }])} /><DevelopSection projectId={projectId} clip={raw}
-                          onCommit={(change) => editClips([{ loc: block.loc!, prop: 'develop', value: change }])} /><StabilizeSection projectId={projectId} clip={raw}
-                          onCommit={(change) => editClips([{ loc: block.loc!, prop: 'stabilize', value: change }])} />
-                          <PortraitSection projectId={projectId} clip={raw}
-                          onCommit={(change) => editClips([{ loc: block.loc!, prop: 'portrait', value: change }])} /></React.Fragment>;
+                      enhancementSection={(block) => {
+                        const clip = block.clipId ? filmClipOf(block.clipId) : null;
+                        const loc = block.loc;
+                        if (!clip || clip.sound || !loc || block.kind !== 'video') return null;
+                        const kind = filmSrcKind(clip.src);
+                        if (kind !== 'video' && kind !== 'still') return null;
+                        const commit = (prop: string) => (value: Record<string, unknown>) => editClips([{ loc, prop, value }]);
+                        const target = { projectId, clip };
+                        return (
+                          <React.Fragment key={clip.id}>
+                            <DevelopSection {...target} onCommit={commit('develop')} />
+                            {kind === 'video' && <>
+                              <StabilizeSection {...target} onCommit={commit('stabilize')} />
+                              <PortraitSection {...target} onCommit={commit('portrait')} />
+                              <DenoiseSection {...target} onCommit={commit('denoise')} />
+                            </>}
+                          </React.Fragment>
+                        );
                       }}
                       clipLookOf={clipLookOf}
                       visionPreview={visionPreview}

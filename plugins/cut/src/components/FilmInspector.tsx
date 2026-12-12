@@ -191,7 +191,7 @@ export const FilmInspector = React.memo(function FilmInspector({
   onReselect,
   templateSection,
   motionSection,
-  portraitSection,
+  enhancementSection,
   clipLookOf,
   onPreviewLook,
   colorHost,
@@ -284,8 +284,8 @@ export const FilmInspector = React.memo(function FilmInspector({
   /** The template of the library the picked clips all belong to, shown first (TemplateSection); null when they are not one template's. */
   templateSection?: (blocks: readonly TimelineBlock[]) => React.ReactNode;
   /** A clip's animation: how it comes in, goes out, moves while shown (ClipMotionSection); null when it takes none. */
-  portraitSection?: (block: TimelineBlock) => React.ReactNode;
   motionSection?: (block: TimelineBlock) => React.ReactNode;
+  enhancementSection?: (block: TimelineBlock) => React.ReactNode;
   /** A clip's own CSS and `class` in film.html and how it looks now (see clip-look): its look sections read them. */
   clipLookOf?: (clipLoc: string) => { css: string; look: ClipLook | null; cls?: string } | null;
   /** Shows a clip in CSS not kept yet while a look value is dragged (null: its own again). */
@@ -388,7 +388,7 @@ export const FilmInspector = React.memo(function FilmInspector({
             {...(onChangeVoice ? { onChangeVoice } : {})}
             {...(onReselect ? { onReselect } : {})}
             {...(templateSection ? { templateSection } : {})}
-            {...(portraitSection ? { portraitSection } : {})}
+            {...(enhancementSection ? { enhancementSection } : {})}
             {...(motionSection ? { motionSection } : {})}
             {...(clipLookOf ? { clipLookOf } : {})}
             {...(onPreviewLook ? { onPreviewLook } : {})}
@@ -1447,7 +1447,7 @@ function clipsLook(
  * can only be looked at.
  */
 function ClipPanel({
-  block, onMain, speedFloor, geometry, stage, onEdit, onPreviewClip, onAnimate, pageChangesOf, replaceEntries, onChangeVoice, onReselect, templateSection, motionSection, portraitSection, clipLookOf, onPreviewLook, onStartCrop, onEditMask, maskAsk,
+  block, onMain, speedFloor, geometry, stage, onEdit, onPreviewClip, onAnimate, pageChangesOf, replaceEntries, onChangeVoice, onReselect, templateSection, motionSection, enhancementSection, clipLookOf, onPreviewLook, onStartCrop, onEditMask, maskAsk,
   onMaskAsked, fades, volumeKeys, playhead, propsHostOf, motion, fps = 30, visionStatus, visionPreview, colorHost,
 }: {
   colorHost?: ColorHost;
@@ -1465,8 +1465,8 @@ function ClipPanel({
   /** The template of the library the picked clips all belong to, shown first (TemplateSection); null when they are not one template's. */
   templateSection?: (blocks: readonly TimelineBlock[]) => React.ReactNode;
   /** A clip's animation: how it comes in, goes out, moves while shown (ClipMotionSection); null when it takes none. */
-  portraitSection?: (block: TimelineBlock) => React.ReactNode;
   motionSection?: (block: TimelineBlock) => React.ReactNode;
+  enhancementSection?: (block: TimelineBlock) => React.ReactNode;
   block: TimelineBlock;
   /** On the main track, where the magnet acts. */
   onMain: boolean;
@@ -1589,7 +1589,6 @@ function ClipPanel({
           {docLoc && block.clipId ? <FadeSection t={t} blocks={[block]} fades={fades} commit={commit} /> : null}
           {/* how it comes in, goes out and moves while shown */}
           {motionSection?.(block)}
-          {portraitSection?.(block)}
           {look ? (
             <>
               <CropSection
@@ -1636,6 +1635,7 @@ function ClipPanel({
               )}
             </>
           ) : null}
+          {enhancementSection?.(block)}
           {block.anchor?.move || block.anchor?.resize === 'end' ? <TimingSection t={t} block={block} onMain={onMain} {...(speedFloor != null ? { speedFloor } : {})} {...(onReselect ? { onReselect } : {})} commit={commit} /> : null}
           {blockHasVolume(block) ? (() => {
             const voice = onChangeVoice && canChangeVoice(block) ? (

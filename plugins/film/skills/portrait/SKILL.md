@@ -5,7 +5,7 @@ description: Use when enhancing a selected OpenFilm video clip with skin smoothi
 
 # Portrait enhancement
 
-This build provides `openfilm portrait --help`. It processes locally with MediaPipe face/pose landmarks and a WebGL renderer. It analyzes the clip first, smooths tracks symmetrically, interpolates only brief matching face gaps, and fades effects around longer tracking losses. Body warps use person segmentation to constrain the affected background region. It keeps the original and creates a source-interval copy under `assets/portrait/`. The inspector's Effects → Portrait enhancement uses the same engine and its normal undo queue.
+This build provides `openfilm portrait --help`. It processes locally with MediaPipe face/pose landmarks and a WebGL renderer. It analyzes the clip first, smooths tracks symmetrically, interpolates only brief matching face gaps, and fades effects around longer tracking losses. Body warps use person segmentation to constrain the affected background region. It keeps the original and creates a source-interval copy under `assets/portrait/`. The inspector's Enhance → Portrait enhancement uses the same engine and its normal undo queue.
 
 Read `edit` before changing a film. Run `openfilm portrait status` in its folder and use the exact clip id. A locked track must stay locked unless the user asks to unlock it. If the user has selected a clip, work on that clip; do not choose another person or process the entire library.
 

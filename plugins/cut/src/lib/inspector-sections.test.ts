@@ -7,6 +7,8 @@ import {
 test('categories only contain controls offered by the selection, in a stable order', () => {
   assert.deepEqual(inspectorTabs(['sound', 'position', 'adjust', 'mask', 'effects', 'advanced']),
     ['properties', 'adjust', 'effects', 'sound', 'advanced']);
+  assert.deepEqual(inspectorTabs(['develop', 'portrait', 'stabilize', 'denoise', 'adjust', 'beauty', 'cutout', 'position']),
+    ['properties', 'adjust', 'effects', 'enhance']);
   assert.deepEqual(inspectorTabs(['timing', 'fades', 'sound']), ['properties', 'sound']);
   assert.deepEqual(inspectorTabs(['film-stage', 'film-rate', 'film-info']), ['properties', 'info']);
   assert.deepEqual(inspectorTabs(['film-stage', 'export-motion-blur', 'film-info']), ['properties', 'advanced', 'info']);

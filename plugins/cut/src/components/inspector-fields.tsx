@@ -68,7 +68,7 @@ export function openSection(id: string): void {
   requestInspectorSection(id);
 }
 
-function useSectionClosed(id: string, closedByDefault: boolean): [boolean, (v: boolean) => void] {
+export function useSectionClosed(id: string, closedByDefault: boolean): [boolean, (v: boolean) => void] {
   const closed = React.useSyncExternalStore(
     (fn) => { closedListeners.add(fn); return () => { closedListeners.delete(fn); }; },
     () => readClosed()[id] ?? closedByDefault,
@@ -83,7 +83,7 @@ function useSectionClosed(id: string, closedByDefault: boolean): [boolean, (v: b
  * no line under it, its actions over its fields.
  */
 export function Section({
-  id, title, aside, closedByDefault = false, bare = false, children,
+  id, title, aside, closedByDefault = inspectorTabForSection(id) === 'enhance', bare = false, children,
 }: {
   /** Which section, for remembering it folded: the same id for a clip's and a layer's. */
   id: string;

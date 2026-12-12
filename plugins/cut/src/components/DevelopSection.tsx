@@ -1,7 +1,7 @@
 import * as React from 'react';
 import type { Clip } from '@openfilm/film/page';
-import { Section } from './inspector-fields';
-import { InspectorReadOnly } from './InspectorWorkspace';
+import { Section, useSectionClosed } from './inspector-fields';
+import { InspectorReadOnly, InspectorWorkspaceContext } from './InspectorWorkspace';
 import { normalize, developOf, sourceKey, COLORS, CHANNELS, GROUPS, resetGroup, clamp, maskOf } from '@openfilm/film/finishing/develop/settings';
 import { curveAt, scopes } from '@openfilm/film/finishing/develop/color';
 import { takeDevelopTool, subscribeDevelopTool, opticsToolKey, addOpticsTool, developToolGroup, OPTICS_TOOLS, OPTICS_LABELS } from '../lib/develop-tool';
@@ -145,8 +145,27 @@ export function DevelopSection({ projectId, clip, onCommit }: {
     const changeMask = (patch: any) => { const masks = [...latest.current.masks]; masks[mask] = { ...masks[mask], ...patch }; update({ ...latest.current, masks }); };
     const selected = value.masks[mask];
     const start = clip.time?.[0] ?? 0, end = clip.time?.[1] ?? start + 3;
+    const workspace = React.useContext(InspectorWorkspaceContext);
+    const [closed] = useSectionClosed('develop', true);
+    const showSample = !closed && (!workspace || workspace.active === 'enhance');
     const frameUrl = `/api/projects/${encodeURIComponent(projectId)}/media?what=frame&path=${encodeURIComponent(clip.src)}&ms=${Math.round((start + (end - start) * sample) * 1000)}&w=800`;
-    React.useEffect(() => { const image = new Image(); image.onload = () => { img.current = image; setImageTick(n => n + 1); }; image.onerror = () => setError('无法读取片段样本画面'); image.src = frameUrl; return () => { image.onload = null; }; }, [frameUrl]);
+    React.useEffect(() => {
+        if (!showSample) return;
+        const image = new Image();
+        image.onload = () => {
+            img.current = image;
+            setImageTick(n => n + 1);
+        };
+        image.onerror = () => setError('无法读取片段样本画面');
+        image.src = frameUrl;
+        return () => {
+            image.onload = null;
+            image.onerror = null;
+            img.current = null;
+            gpu.current?.dispose();
+            gpu.current = null;
+        };
+    }, [frameUrl, showSample]);
     React.useEffect(() => { if (large)
         dialog.current?.showModal();
     else

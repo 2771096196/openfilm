@@ -7,7 +7,7 @@ description: Color-correct SDR clips with exposure, curves, levels, HSL, masks, 
 
 Run `openfilm develop status --project FOLDER` and pick the exact clip ID. Work on SDR Rec.709 footage or stills. Analyze a selection with `openfilm develop analyze --project FOLDER --clip ID`. It samples five frames without editing the film. Use `auto` to apply the suggestion or `apply --settings JSON_OR_FILE` to merge specific controls. Manual groups in `manualLocks` stay protected. Only use `--force` when requested.
 
-The Cut inspector and command both write the clip's `data-develop`. Adjust light, white balance, curves, levels, HSL, wheels, point colors, detail and local masks. A clip accepts up to eight radial, linear, brush, skin-range or luminance masks. Preserve other groups, source and trim. Keep existing LUTs and CSS filters. Check the selected frame, neighboring shots and a short movie export.
+In Cut, select a video or still and open Enhance. The inspector and command both write the clip's `data-develop`. Adjust light, white balance, curves, levels, HSL, wheels, point colors, detail and local masks. A clip accepts up to eight radial, linear, brush, skin-range or luminance masks. Preserve other groups, source and trim. Keep existing LUTs and CSS filters. Check the selected frame, neighboring shots and a short movie export.
 
 Black mist, glow and white mist are independent entries under `optics`. Each has `enabled`, `amount`, `radius` and `threshold`. Use the individual switch or add `optics` to the existing `disabledGroups` to bypass it without clearing its values. The automatic suggestion does not enable these effects.
 

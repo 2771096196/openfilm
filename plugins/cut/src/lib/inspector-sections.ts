@@ -1,19 +1,19 @@
 /** The inspector's categories follow the controls that the selected object actually offers. */
-export type InspectorTab = 'text' | 'wordart' | 'motion' | 'properties' | 'adjust' | 'effects' | 'sound' | 'advanced' | 'info';
+export type InspectorTab = 'text' | 'wordart' | 'motion' | 'properties' | 'adjust' | 'effects' | 'enhance' | 'sound' | 'advanced' | 'info';
 export type InspectorKind = 'film' | 'video' | 'image' | 'audio' | 'page' | 'text' | 'caption' | 'layer' | 'multiple' | 'transition';
 
 /* a line of words made with the library's text component has its own three first (TextInspector) */
-export const INSPECTOR_TAB_ORDER: readonly InspectorTab[] = ['text', 'wordart', 'motion', 'properties', 'adjust', 'effects', 'sound', 'advanced', 'info'];
+export const INSPECTOR_TAB_ORDER: readonly InspectorTab[] = ['text', 'wordart', 'motion', 'properties', 'adjust', 'effects', 'enhance', 'sound', 'advanced', 'info'];
 
 const categories: Readonly<Record<string, InspectorTab>> = {
   text: 'text',
   wordart: 'wordart',
   motion: 'motion',
   adjust: 'adjust',
-  develop: 'adjust',
-  denoise: 'effects',
-  portrait: 'effects',
-  stabilize: 'effects',
+  develop: 'enhance',
+  denoise: 'enhance',
+  portrait: 'enhance',
+  stabilize: 'enhance',
   filter: 'adjust',
   effects: 'effects',
   mask: 'effects',
@@ -34,7 +34,7 @@ export function inspectorTabForSection(id: string): InspectorTab {
 }
 
 /* any other clip's animation comes after its properties (ClipMotionSection), so a clip opens on its properties */
-const CLIP_TAB_ORDER: readonly InspectorTab[] = ['properties', 'motion', 'adjust', 'effects', 'sound', 'advanced', 'info'];
+const CLIP_TAB_ORDER: readonly InspectorTab[] = ['properties', 'motion', 'adjust', 'effects', 'enhance', 'sound', 'advanced', 'info'];
 
 export function inspectorTabs(ids: readonly string[]): InspectorTab[] {
   const available = new Set(ids.map(inspectorTabForSection));
