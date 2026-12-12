@@ -1641,7 +1641,7 @@ export const ko: Words = {
     shape_portraitRight: '세로 편집 (오른쪽)',
     shape_portraitLeft: '세로 편집 (왼쪽)',
     shape_reset: '현재 레이아웃 초기화',
-    preset_color: '색보정', preset_standard: "기본값",
+    preset_editing: '편집', preset_color: '색보정', preset_standard: "기본값",
     editLayout: "레이아웃 편집",
     title: '레이아웃',
     assets: "라이브러리",

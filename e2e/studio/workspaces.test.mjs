@@ -309,7 +309,7 @@ test('Cut keeps its docked panels with an older custom layout saved', { timeout:
        kept is not used */
     assert.equal(await page.locator('[data-titlebar] [data-layout-trigger][aria-haspopup="dialog"]').count(), 1);
     const layout = await openLayout(page);
-    assert.deepEqual(await layout.locator('[data-layout-preset]').evaluateAll(cards => cards.map(card => card.dataset.layoutPreset)), ['standard', 'portrait-right', 'portrait-left']);
+    assert.deepEqual(await layout.locator('[data-layout-preset]').evaluateAll(cards => cards.map(card => card.dataset.layoutPreset)), ['standard', 'portrait-right', 'portrait-left', 'editing', 'color']);
     assert.equal(await layout.getByRole('button', { name: 'Edit layout', exact: true }).count(), 0);
     assert.equal(await layout.locator('[data-saved-layouts]').count(), 1);
     await closeLayout(page);

@@ -15,7 +15,7 @@ function readPage(): PageLayout {
     const legacy = readPageLayout(previous?.edit);
     if (legacy) return legacy;
   } catch { /* no readable layout from the previous editor */ }
-  return { ...PAGE_DEFAULT_LAYOUT, assets: true, chat: false, libraryDock: 'left', assetsWidth: 280, libraryHeight: 240, chatWidth: 380 };
+  return PAGE_DEFAULT_LAYOUT;
 }
 const pagePatch = (patch: Partial<WorkspaceLayout>): Partial<PageLayout> => Object.fromEntries(PAGE_FIELDS.flatMap((key) => (patch[key] === undefined ? [] : [[key, patch[key]]])));
 

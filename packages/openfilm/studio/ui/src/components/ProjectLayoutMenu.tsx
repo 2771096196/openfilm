@@ -27,7 +27,7 @@ export function useArrangementWords(name: string, titled?: Readonly<Record<strin
 }
 
 export function ProjectLayoutMenu({ className, value, spec, title, onChange, onReset, onShape, hasChat, onEdit, layoutEditing, storageFailed, viewport, sizes }: {
-  className?: string; value: WorkspaceLayout; spec: ArrangementSpec; title?: Readonly<Record<string, string>>; onChange: (layout: WorkspaceLayout) => void; onReset: () => void;
+  className?: string; value: WorkspaceLayout; spec: ArrangementSpec; title?: Readonly<Record<string, string>>; onChange: (layout: WorkspaceLayout, includePage?: boolean) => void; onReset: () => void;
   /** panels that keep their places (`fixedLayout`, Cut's): one of their shapes picked (lib/workspaces LAYOUT_SHAPES) */
   onShape?: (shape: LayoutShape) => void;
   viewport: {width:number;height:number}; sizes: (layout: WorkspaceLayout, room: BlockRoom) => Readonly<Record<string, DrawnBlock>>;
@@ -110,7 +110,12 @@ export function ProjectLayoutMenu({ className, value, spec, title, onChange, onR
         const size = block.id === 'inspector' ? 360 : block.id === 'timeline' ? 220 : place.size;
         return [block.key, { ...place, size, open: ['inspector', 'viewer', 'timeline'].includes(block.id) }];
       })) };
-    presets.push({ id: 'color', label: t('layout.preset_color'), pressed: sameWorkspace(value, layout, spec), pick: () => onChange(layout), layout });
+    const editLayout: WorkspaceLayout = { ...value, assets: true, chat: false, libraryDock: 'left', assetsWidth: 280, libraryHeight: 240, chatWidth: 380,
+      shape: null, tree: null, blocks: Object.fromEntries(spec.blocks.map(block => [block.key, {
+        open: ['viewer', 'inspector', 'timeline'].includes(block.id), size: block.id === 'inspector' ? 340 : block.size, edge: block.edge,
+      }])) };
+    presets.push({ id: 'editing', label: t('layout.preset_editing'), pressed: sameWorkspace(value, editLayout, spec), pick: () => onChange(editLayout, true), layout: editLayout });
+    presets.push({ id: 'color', label: t('layout.preset_color'), pressed: sameWorkspace(value, layout, spec), pick: () => onChange(layout, true), layout });
   }
   const own = saved.filter(row => row.layout.mode === mode);
   return <Popover open={open} onOpenChange={show} align="end" placement="bottom" clampToViewport layer={10060}

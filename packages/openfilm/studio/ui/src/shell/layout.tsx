@@ -216,9 +216,9 @@ export function useLayout(of: { dockSidebar: boolean; keptOpen: string | null; k
   }, [hostPanel?.open, hostPanel?.preferredWidth, hostPanel?.side, hostPanel?.libraryDock, hostAssets?.open, workspaceMode, updateWorkspace]);
   /* a preset or a saved layout: the workbench's own blocks and tree, the page's panels left as they are; of panels that
      keep their places, its shape, its splits as resized and its blocks (shown, sized) */
-  const applyWorkspace = (next: WorkspaceLayout) => {
+  const applyWorkspace = (next: WorkspaceLayout, includePage = false) => {
     if (next.mode !== workspaceMode) return;
-    if (shownSpec.fixedLayout) updateWorkspace({ shape: next.shape ?? null, tree: next.shape ? next.tree : null, blocks: next.blocks });
+    if (shownSpec.fixedLayout) updateWorkspace({ ...(includePage ? pageOf(next) : {}), shape: next.shape ?? null, tree: next.shape ? next.tree : null, blocks: next.blocks });
     else updateWorkspace(ownOf(next));
   };
   const resetWorkspace = () => applyWorkspace(defaultWorkspace(shownSpec));
