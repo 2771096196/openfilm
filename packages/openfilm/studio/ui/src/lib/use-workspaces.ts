@@ -10,7 +10,12 @@ export const PAGE_LAYOUT_KEY = 'openfilm.workspace.page.v1';
 /** As kept, else as the page first has them. */
 function readPage(): PageLayout {
   try { const kept = readPageLayout(JSON.parse(localStorage.getItem(PAGE_LAYOUT_KEY) ?? 'null')); if (kept) return kept; } catch { /* none kept */ }
-  return PAGE_DEFAULT_LAYOUT;
+  try {
+    const previous = JSON.parse(localStorage.getItem('openfilm.workspace.current.v2') ?? 'null');
+    const legacy = readPageLayout(previous?.edit);
+    if (legacy) return legacy;
+  } catch { /* no readable layout from the previous editor */ }
+  return { ...PAGE_DEFAULT_LAYOUT, assets: true, chat: false, libraryDock: 'left', assetsWidth: 280, libraryHeight: 240, chatWidth: 380 };
 }
 const pagePatch = (patch: Partial<WorkspaceLayout>): Partial<PageLayout> => Object.fromEntries(PAGE_FIELDS.flatMap((key) => (patch[key] === undefined ? [] : [[key, patch[key]]])));
 

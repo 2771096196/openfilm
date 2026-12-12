@@ -103,6 +103,15 @@ export function ProjectLayoutMenu({ className, value, spec, title, onChange, onR
       const layout = { ...preset.layout, ...pageOf(value) };
       return { id: preset.id, label: t(`layout.preset_${preset.id}`), pressed: sameWorkspace(value, layout, spec), pick: () => onChange(layout), layout };
     });
+  if (fixed && ['inspector', 'viewer', 'timeline'].every(id => spec.blocks.some(block => block.id === id))) {
+    const layout = { ...value, tree: null, shape: null, assets: false, chat: false,
+      blocks: Object.fromEntries(spec.blocks.map(block => {
+        const place = value.blocks[block.key] ?? block;
+        const size = block.id === 'inspector' ? 360 : block.id === 'timeline' ? 220 : place.size;
+        return [block.key, { ...place, size, open: ['inspector', 'viewer', 'timeline'].includes(block.id) }];
+      })) };
+    presets.push({ id: 'color', label: t('layout.preset_color'), pressed: sameWorkspace(value, layout, spec), pick: () => onChange(layout), layout });
+  }
   const own = saved.filter(row => row.layout.mode === mode);
   return <Popover open={open} onOpenChange={show} align="end" placement="bottom" clampToViewport layer={10060}
     onEscapeKeyDown={event => { event.stopPropagation(); if (editing) setEditing(null); else if (actions) setActions(null); else show(false); }}

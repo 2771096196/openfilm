@@ -55,7 +55,7 @@ export function onCut(atSec: number, durationMs: number, cutsSec: readonly numbe
  * kept (lib/grade). Null: no style left.
  */
 export function withLook(style: string | undefined, filter: string | null): string | null {
-  const next = withDeclarations(style ?? '', { filter: withGrade(declared(style ?? '', 'filter'), filter) });
+  const next = withDeclarations(style ?? '', { filter: withGrade(declared(style ?? '', 'filter'), filter), '--openfilm-filter-bypass': null });
   return next || null;
 }
 

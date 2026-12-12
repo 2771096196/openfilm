@@ -1,4 +1,8 @@
 // @ts-check
+import { resultFields as denoiseResult, toggleFields as denoiseToggle, denoiseOf } from '../lib/denoise/settings.mjs';
+import { developFields } from '../lib/develop/settings.mjs';
+import { resultFields, toggleFields, draftFields } from '../lib/portrait/settings.mjs';
+import { resultFields as stabilizationResult, toggleFields as stabilizationToggle } from '../lib/stabilize/settings.mjs';
 /**
  * Edits to film.html, by clip id: the one implementation both Studio's server (which writes the file) and its editor
  * (which shows the change at once, before the server has written it) apply, so the two never disagree. Pure: no file,
@@ -493,6 +497,31 @@ function volumeKeysValue(v) {
 /** One field of a clip, as film.html writes it (defaults are not written). */
 function setField(/** @type {Clip} */ clip, /** @type {string} */ prop, /** @type {PropValue} */ v) {
   const raw = /** @type {Record<string, unknown>} */ (clip);
+  if (['portrait','stabilize'].includes(prop) && !(prop==='portrait'&&v&&typeof v==='object'&&'mode' in v&&v.mode==='settings') && denoiseOf(clip)?.enabled) throw new EditError('请先恢复 AI 降噪原片，再修改前面的处理', 'conflict');
+  if (prop === 'denoise') {
+    const change = /** @type {any} */ (v);
+    if (!change || (!change.result && !['original','processed','reset'].includes(change.mode ?? ''))) throw new EditError('Invalid denoise edit', 'invalid');
+    try { Object.assign(clip, change.result ? denoiseResult(clip,change.result) : denoiseToggle(clip,change.mode === 'processed',change.mode === 'reset')); } catch(e) { throw new EditError(e instanceof Error ? e.message : String(e),'conflict'); }
+    return;
+  }
+  if (prop === 'develop') {
+    try { Object.assign(clip, developFields(clip, v)); } catch(e) { throw new EditError(e instanceof Error ? e.message : String(e), 'conflict'); }
+    return;
+  }
+  if (prop === 'stabilize') {
+    const change = /** @type {{ result?: any, mode?: string }} */ (v);
+    if (!change || (!change.result && !['original','processed','reset'].includes(change.mode ?? ''))) throw new EditError('Invalid stabilization edit', 'invalid');
+    try { Object.assign(clip, change.result ? stabilizationResult(clip, change.result) : stabilizationToggle(clip, change.mode === 'processed', change.mode === 'reset')); }
+    catch (e) { throw new EditError(e instanceof Error ? e.message : String(e), 'conflict'); }
+    return;
+  }
+  if (prop === 'portrait') {
+    const change = /** @type {{ result?: any, mode?: string, settings?: any }} */ (v);
+    if (!change || (!change.result && !['original','processed','reset','settings'].includes(change.mode ?? ''))) throw new EditError('Invalid portrait edit', 'invalid');
+    try { Object.assign(clip, change.mode==='settings'?draftFields(clip,change.settings):change.result ? resultFields(clip, change.result) : toggleFields(clip, change.mode === 'processed', change.mode === 'reset')); }
+    catch (e) { throw new EditError(e instanceof Error ? e.message : String(e), 'conflict'); }
+    return;
+  }
   if (prop === 'track' || prop === 'trackOrder' || TRACK_FLAGS.has(prop) || prop === 'id' || prop === 'src' && typeof v !== 'string') return;
   if (prop === 'start' || prop === 'end') {
     /* the trim, in the source's own seconds: `time` [start, end]; start 0 and no end is the default */
@@ -590,6 +619,7 @@ function applyProps(/** @type {FilmValue} */ value, /** @type {PropEdit[]} */ ed
   const resort = new Set(/** @type {Track[]} */ ([]));
   for (const e of fields) {
     const at = find(value, e.clip);
+    if (['portrait','stabilize','develop','denoise'].includes(e.prop) && value.tracks[at.t].locked) throw new EditError('Unlock the track before changing video processing', 'invalid');
     /* its keyframes (plugins/film/lib/clip-motion.mjs), each property's at seconds of the clip: written as its animations and the
        film's @keyframes of its name */
     if (e.prop === 'motion') {

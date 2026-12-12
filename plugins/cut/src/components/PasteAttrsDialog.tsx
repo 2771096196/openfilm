@@ -33,6 +33,7 @@ export function PasteAttrsDialog({
 
   const parts: { title: string; groups: AttrGroup[] }[] = [
     { title: t('plugin.cut.clipAttrs.picture'), groups: offered.filter((g) => g === 'place' || g === 'blend' || g === 'mask') },
+    { title: t('plugin.cut.clipAttrs.adjustments'), groups: offered.filter((g) => g === 'develop' || g === 'grade' || g === 'portrait') },
     { title: t('plugin.cut.clipAttrs.words'), groups: offered.filter((g) => g === 'text' || g === 'textMotion') },
     { title: t('plugin.cut.clipAttrs.sound'), groups: offered.filter((g) => g === 'volume' || g === 'fade') },
   ].filter((p) => p.groups.length);
@@ -46,7 +47,7 @@ export function PasteAttrsDialog({
     <div className="fixed inset-0 z-[10100] flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]" onClick={onCancel}>
       <div className="w-full max-w-[360px]" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={t('plugin.cut.clipAttrs.title')}>
         <Card title={t('plugin.cut.clipAttrs.title')} onClose={onCancel}>
-          <div className="mt-2 flex flex-col gap-3">
+          <div className="mt-2 flex max-h-[65vh] flex-col gap-3 overflow-y-auto">
             {parts.map((part) => (
               <fieldset key={part.title} className="flex flex-col gap-1.5">
                 <legend className="mb-1 text-[11px] text-[var(--text-faint)]">{part.title}</legend>
@@ -59,6 +60,7 @@ export function PasteAttrsDialog({
               </fieldset>
             ))}
           </div>
+          {offered.some((g) => g === 'develop' || g === 'portrait') && <p className="mt-3 text-xs">{t('plugin.cut.clipAttrs.developHint')}</p>}
           <CardActions>
             <CardButton weight="quiet" onClick={onCancel}>{t('plugin.cut.confirm.cancel')}</CardButton>
             <CardButton ref={pasteRef} weight="primary" disabled={!picked.size} onClick={() => onPaste(picked)}>{t('plugin.cut.clipAttrs.paste')}</CardButton>

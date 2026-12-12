@@ -1650,7 +1650,7 @@ export const zhCN: Words = {
     shape_portraitRight: '竖屏创作（右）',
     shape_portraitLeft: '竖屏创作（左）',
     shape_reset: '重置当前布局',
-    preset_standard: "默认",
+    preset_color: '调色', preset_standard: "默认",
     editLayout: "编辑布局",
     title: '布局',
     assets: "资源库",

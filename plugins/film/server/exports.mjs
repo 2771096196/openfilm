@@ -1,4 +1,5 @@
 // @ts-check
+import { developOf, active as activeDevelop } from '../lib/develop/settings.mjs';
 /**
  * Exports: the film as a video (any codec this machine's ffmpeg encodes, any delivery frame), a GIF, its sound (the
  * mix and stems), a poster or scene stills, its subtitles as files, slides, or its timeline for an editing program.
@@ -820,7 +821,7 @@ const MOVES_IT = /^(?:animation|transition|translate|rotate|scale|opacity|object
  * @param {import('../lib/film-doc.mjs').FilmClip} row
  */
 function layerDrawnBy(row) {
-  return JSON.stringify([row.class ?? '', lutsOf(row), ownLook(row.style ?? '').filter(([key]) => !MOVES_IT.test(key)).map((d) => d.join(':')).sort()]);
+  return JSON.stringify([row.class ?? '', lutsOf(row), row.attrs?.['data-develop'] ?? null, ownLook(row.style ?? '').filter(([key]) => !MOVES_IT.test(key)).map((d) => d.join(':')).sort()]);
 }
 
 /**
@@ -1866,7 +1867,7 @@ export function createExports({ onChange = () => {}, captions = subtitlesForExpo
           const f = { ...probed, ...(ownSize(probed, c, doc.stage) ?? {}) };
           if (!f.w || !f.h) continue;
           /* what the plan places as it is (nle.mjs containMotion) stays as it was */
-          const styled = Boolean(row.class || ownLook(row.style ?? '').length || c.hasEffect || lutsOf(row).length);
+          const styled = Boolean(row.class || activeDevelop(developOf(row)) || ownLook(row.style ?? '').length || c.hasEffect || lutsOf(row).length);
           if (!styled && !fade && containMotion(f, doc.stage, row.box, { fit: c.fit ?? undefined, position: c.position ?? undefined }).kind !== 'bake') continue;
           signal.throwIfAborted();
           const span = frameSpan(c.at, c.end, rate);
@@ -1971,7 +1972,7 @@ export function createExports({ onChange = () => {}, captions = subtitlesForExpo
               ...(nested ? { nested } : {}),
               ...(row.reverse ? { reverse: true, to: c.to } : {}),
               ...(draftLook ? { draftLook } : {}), ...(moved && !('reason' in moved) ? { draftMotion: moved } : {}),
-              track: ti, hidden: Boolean(track.hidden || row.disabled), styled: Boolean(row.class || ownLook(row.style ?? '').length || c.hasEffect),
+              track: ti, hidden: Boolean(track.hidden || row.disabled), styled: Boolean(row.class || activeDevelop(developOf(row)) || ownLook(row.style ?? '').length || c.hasEffect),
               ...(c.fit ? { fit: c.fit } : {}), ...(c.position ? { position: c.position } : {}), ...(fade ? { faded: true } : {}), facts: f,
               ...(c.animationTiming ? { animationTiming: c.animationTiming } : {}) });
           }

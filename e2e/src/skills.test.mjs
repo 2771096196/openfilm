@@ -424,7 +424,7 @@ test("OpenFilm's own skills: in order, each listed after the system prompt, prin
   const scratch = mkdtempSync(join(tmpdir(), 'of-prompt-skills-'));
   const manual = promptSkills({ home: scratch, mine: join(scratch, 'mine'), official: join(scratch, 'official') });
   const core = coreSkills();
-  assert.deepEqual(core.map((s) => s.uid), ['openfilm/film', 'openfilm/cut', 'openfilm/media', 'openfilm/canvas', 'openfilm/browser', 'openfilm/blender', 'openfilm/davinci-resolve'], 'in the order they are listed');
+  assert.deepEqual(core.map((s) => s.uid), ['openfilm/film', 'openfilm/develop', 'openfilm/portrait', 'openfilm/stabilize', 'openfilm/cut', 'openfilm/media', 'openfilm/canvas', 'openfilm/browser', 'openfilm/blender', 'openfilm/davinci-resolve'], 'in the order they are listed');
   for (const s of core) {
     assert.ok(s.shown?.title['zh-CN'] && s.shown.summary.en, `${s.name} has a title and a summary for people`);
     const name = `- \`${s.uid}\`${s.requires ? ` (after ${s.requires.map((n) => `\`openfilm/${n}\``).join(', ')})` : ''}: ${s.description}`;

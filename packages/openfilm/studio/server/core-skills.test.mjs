@@ -25,7 +25,8 @@ test("Studio lists OpenFilm's own skills first, in their order, installed, and o
   const skills = await listed();
   const core = skills.filter((s) => s.core);
   assert.deepEqual(core.map((s) => [s.uid, s.as, s.installed]), [
-    ['openfilm/film', 'openfilm-film', true], ['openfilm/cut', 'openfilm-cut', true], ['openfilm/media', 'openfilm-media', true],
+    ['openfilm/film', 'openfilm-film', true],
+    ...['develop', 'portrait', 'stabilize'].map(name => ['openfilm/'+name, 'openfilm-'+name, true]), ['openfilm/cut', 'openfilm-cut', true], ['openfilm/media', 'openfilm-media', true],
     ['openfilm/canvas', 'openfilm-canvas', true], ['openfilm/browser', undefined, true],
     ['openfilm/blender', undefined, true], ['openfilm/davinci-resolve', undefined, true],
   ], 'the browser and the connectors on this computer not got yet: their skills listed, given to no agent');

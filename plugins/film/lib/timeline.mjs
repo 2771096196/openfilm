@@ -1,3 +1,4 @@
+import { paintDevelop, disposeDevelop } from './develop/runtime.mjs';
 // The film: film.html, played. The host serves film.html with this module (and, before it, its own start, filmStart
 // in host.mjs); the file's own elements are the clips: an <iframe> a web page, a <video>, an <img> a still, an
 // <audio> a sound for the mix. Where each plays and sits is what film-doc.mjs reads in the file, the same reading
@@ -2169,6 +2170,7 @@ async function draw(t, live, play = null, how = null, sampling = PREVIEW) {
       /* a page that came on shows now: an editor that reads the picture (Studio's Layers panel) looks again */
       if (appeared) window.__filmEditor.appeared?.();
     }
+    for (const clip of clips) paintDevelop(clip);
   }
 }
 
@@ -2622,6 +2624,7 @@ async function change(value, look) {
   for (const c of clips) {
     if (now.has(c)) continue;
     if (c.kind === 'video' || c.kind === 'page') rest(c);
+    disposeDevelop(c);
     c.node.remove();
   }
   clips.splice(0, clips.length, ...records);

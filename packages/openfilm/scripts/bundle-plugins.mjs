@@ -23,7 +23,7 @@ if (!process.argv.includes('--clean')) {
     filter: (from) => {
       const name = basename(from);
       /* a plugin's dev tools (its scripts/, its tsconfig) stay in the repository as its tests do */
-      return name !== 'node_modules' && name !== 'test' && name !== 'scripts' && name !== '.DS_Store' && !/\.test\.[cm]?[jt]sx?$/.test(name) && !/^tsconfig[^/]*\.json$/.test(name);
+      return name !== '__pycache__' && !name.endsWith('.pyc') && name !== 'node_modules' && name !== 'test' && name !== 'scripts' && name !== '.DS_Store' && !/\.test\.[cm]?[jt]sx?$/.test(name) && !/^tsconfig[^/]*\.json$/.test(name);
     },
   });
 }

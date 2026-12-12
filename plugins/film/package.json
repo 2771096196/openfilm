@@ -10,12 +10,13 @@
       "browser": "./src/index.ts",
       "default": "./src/model.ts"
     },
+    "./finishing/*": "./lib/*.mjs",
     "./testing": "./test/stage-of.mjs",
     "./pages": "./server/film-pages.mjs"
   },
   "scripts": {
     "typecheck": "tsc -p .",
-    "test": "node --test --test-concurrency=1 --test-timeout=1200000 lib/*.test.mjs server/*.test.mjs src/*/*.test.ts test/*.test.mjs"
+    "test": "node --test --test-concurrency=1 --test-timeout=1200000 lib/*.test.mjs lib/denoise/*.test.mjs lib/develop/*.test.mjs lib/portrait/*.test.mjs lib/stabilize/*.test.mjs server/*.test.mjs src/*/*.test.ts test/*.test.mjs"
   },
   "dependencies": {
     "playwright-core": "1.64.1"

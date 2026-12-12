@@ -171,7 +171,13 @@ export async function ensureStudio(say = () => {}, { fresh = false } = {}) {
   const logs = join(studioHome(), 'logs');
   mkdirSync(logs, { recursive: true });
   const log = openSync(join(logs, 'studio.log'), 'a');
-  const child = spawn(process.execPath, [MAIN], { detached: true, stdio: ['ignore', log, log], windowsHide: true });
+  const env = { ...process.env };
+  /* Explicit relative folders still mean what they meant at the caller, before the server changes cwd. Leave an
+     unset OPENFILM_HOME unset: setting it would also change the default export folder from Desktop to home/exports. */
+  for (const key of ['OPENFILM_HOME','OPENFILM_SHARED_HOME','OPENFILM_LIBRARY','OPENFILM_EXPORTS','OPENFILM_SAVED','OPENFILM_SKILLS','OPENFILM_OFFICIAL_SKILLS','OPENFILM_EDITOR_DIR','OPENFILM_PORTRAIT_MODELS','OPENFILM_DENOISE_HOME']) {
+    if (env[key]) env[key] = resolve(env[key]);
+  }
+  const child = spawn(process.execPath, [MAIN], { cwd: resolve(studioHome()), env, detached: true, stdio: ['ignore', log, log], windowsHide: true });
   let exited = /** @type {number | null} */ (null);
   child.once('exit', (code) => { exited = code ?? 1; });
   child.unref();

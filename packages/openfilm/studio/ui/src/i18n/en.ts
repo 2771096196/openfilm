@@ -1651,7 +1651,7 @@ export const en = {
     shape_portraitRight: 'Vertical (viewer right)',
     shape_portraitLeft: 'Vertical (viewer left)',
     shape_reset: 'Reset this layout',
-    preset_standard: "Default",
+    preset_color: 'Color grading', preset_standard: "Default",
     editLayout: "Edit layout",
     title: 'Layout',
     assets: "Library",

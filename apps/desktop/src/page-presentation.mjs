@@ -79,10 +79,15 @@ export function createPagePresentation({ prepare, resume, present, discard, fall
 
 /** Bound the document load and, where the native view needs it, wait for a paint before showing it. */
 export async function preparePage(contents, url, { loadTimeoutMs = 15_000, waitForPaint = true, ...frameOptions } = {}) {
-  let timer;
+  let timer, domReady;
+  const documentReady = new Promise(resolve => {
+    domReady = resolve;
+    contents.once?.('dom-ready', domReady);
+  });
   try {
     await Promise.race([
       contents.loadURL(url),
+      documentReady,
       new Promise((_, reject) => {
         timer = setTimeout(() => {
           reject(new Error('Page loading timed out'));
@@ -90,7 +95,7 @@ export async function preparePage(contents, url, { loadTimeoutMs = 15_000, waitF
         }, loadTimeoutMs);
       }),
     ]);
-  } finally { clearTimeout(timer); }
+  } finally { clearTimeout(timer); contents.removeListener?.('dom-ready', domReady); }
   if (contents.isDestroyed()) throw new Error('Page closed while loading');
   if (waitForPaint) await paintPage(contents, frameOptions);
 }

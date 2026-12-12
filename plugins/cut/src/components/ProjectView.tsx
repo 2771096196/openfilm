@@ -1,3 +1,7 @@
+import { DenoiseSection } from './DenoiseSection';
+import { DevelopSection } from './DevelopSection';
+import { PortraitSection } from './PortraitSection';
+import { StabilizeSection } from './StabilizeSection';
 /**
  * A project in Studio: the top bar, then the assets, the picture and the inspector side by side, and the timeline
  * across the bottom. Every pane floats on the darker board; the seams between them are the board showing through and
@@ -96,7 +100,9 @@ import { SourcePreview } from './SourcePreview';
 import { ResourceInspector, type MadeProps } from './ResourceInspector';
 import { FilmInspector, type ClipMotionHost as InspectorMotion, type ManySpeed } from './FilmInspector';
 import { Timeline, timelineFitHeight, timelineMinimumHeight, type ClipLanes, type MotionKeyEase, type MotionKeysHost, type TimelineCommands, type TimelineHistory } from './Timeline';
-import { AddedTabs, type AddedTab } from './InspectorWorkspace';
+import { requestDevelopTool, developToolGroup, addOpticsTool, subscribeDevelopToolDrops } from '../lib/develop-tool';
+import { developOf, normalize as normalizeDevelop, maskOf as developMask, sourceKey as developSourceKey } from '@openfilm/film/finishing/develop/settings';
+import { requestInspectorSection, AddedTabs, type AddedTab } from './InspectorWorkspace';
 import { trackHeightsOf } from '../lib/track-heights';
 import { useEditorTools } from './use-editor-tools';
 import { trackFlagStep, type SessionTimeline } from './OperationHistory';
@@ -1466,6 +1472,46 @@ export function ProjectView({ projectId, conversation = null, onProject }: {
       },
     };
   }, [editModel, edit, t]);
+  React.useEffect(() => {
+    const kinds = ['basic', 'curves', 'levels', 'hsl', 'point', 'wheels', 'detail', 'radial', 'linear', 'brush', 'skin', 'luma', 'black-mist', 'glow', 'white-mist'];
+    const maskKinds = ['radial', 'linear', 'brush', 'skin', 'luma'];
+    const zhNames: Record<string, string> = { basic: '光线／白平衡', curves: '曲线', levels: '色阶', hsl: 'HSL', point: '点颜色', wheels: '颜色分级', detail: '效果／细节', radial: '径向蒙版', linear: '渐变蒙版', brush: '画笔蒙版', skin: '肤色选区', luma: '亮度选区', 'black-mist':'黑柔',glow:'辉光','white-mist':'白柔' };
+    const enNames: Record<string, string> = { basic: 'light / white balance', curves: 'curves', levels: 'levels', hsl: 'HSL', point: 'point color', wheels: 'color grading', detail: 'effects / detail', radial: 'radial mask', linear: 'linear gradient', brush: 'brush mask', skin: 'skin range', luma: 'luminance range', 'black-mist':'black mist',glow:'glow','white-mist':'white mist' };
+    const apply = (type: string, target: Element | null) => {
+      if (!kinds.includes(type)) return false;
+      const id = target?.closest('[data-block-id]')?.getAttribute('data-block-id');
+      if (!id) return false;
+      const b = blocksRef.current.find((block) => block.id === id);
+      if (!b?.loc || !b.clipId || b.kind !== 'video') { toast.showError(t('plugin.cut.clipAttrs.pictureOnly')); return true; }
+      const raw = filmRef.current?.tracks.flatMap((track) => track.clips).find((clip) => clip.id === b.clipId);
+      if (!raw) return true;
+      const current = developOf(raw) ?? normalizeDevelop();
+      const settings = addOpticsTool(current,type) ?? current;
+      const local = maskKinds.includes(type), group = developToolGroup(type);
+      settings.enabled = true;
+      settings.disabledGroups = (settings.disabledGroups ?? []).filter((key: string) => key !== group);
+      if (local) {
+        if (settings.masks.length >= 8) { toast.showError(t('plugin.cut.clipAttrs.maskLimit')); return true; }
+        settings.masks.push(developMask({ type, name: (moveLanguage === 'zh-CN' ? zhNames : enNames)[type], id: crypto.randomUUID(), exposure: .25 }));
+      }
+      const unchanged=Boolean(developOf(raw))&&JSON.stringify(settings)===JSON.stringify(developOf(raw));
+      const applied=unchanged?Promise.resolve(null):editClips([{ loc: b.loc, prop: 'develop', value: { settings, sourceKey: developSourceKey(raw) } }]);
+      void applied.then((error) => {
+        if (error) { toast.showError(error); return; }
+        setSelectedKeys([b.clipId!]);
+        setStageElement(null);
+        setPickedTransition(null);
+        setInspectorContent('selection');
+        setInspectorOpen(true);
+        requestDevelopTool(b.clipId!,group);
+        requestAnimationFrame(() => requestInspectorSection('develop'));
+        toast.show(t('plugin.cut.clipAttrs.effectAdded').replace('{name}', (moveLanguage === 'zh-CN' ? zhNames : enNames)[type]!));
+      }).catch((error: unknown) => toast.showError(error instanceof Error ? error.message : String(error)));
+      return true;
+    };
+    return subscribeDevelopToolDrops(apply);
+  }, [editClips, toast, t, moveLanguage, setInspectorOpen]);
+
   const removeBlock = React.useCallback((block: TimelineBlock): Promise<string | null> => {
     if (!block.clipId) return Promise.resolve(t('plugin.cut.timeline.removeFail'));
     return edit([{ op: 'remove', clip: block.clipId }], clipStep('plugin.cut.history.stepRemoved', [block.clipId]));
@@ -5733,6 +5779,17 @@ export function ProjectView({ projectId, conversation = null, onProject }: {
                       onReselect={reselect}
                       templateSection={templateSection}
                       motionSection={motionSection}
+                      portraitSection={(block) => {
+                        const raw = block.clipId ? filmClipOf(block.clipId) : null;
+                        if (!raw || block.kind !== 'video' || !block.loc) return null;
+                        if (/\.(png|jpe?g|webp|gif|avif)([?#]|$)/i.test(raw.src)) return <DevelopSection key={raw.id} projectId={projectId} clip={raw} onCommit={(change) => editClips([{loc:block.loc!,prop:'develop',value:change}])} />;
+                        return <React.Fragment key={raw.id}><DenoiseSection projectId={projectId} clip={raw}
+                          onCommit={(change) => editClips([{ loc: block.loc!, prop: 'denoise', value: change }])} /><DevelopSection projectId={projectId} clip={raw}
+                          onCommit={(change) => editClips([{ loc: block.loc!, prop: 'develop', value: change }])} /><StabilizeSection projectId={projectId} clip={raw}
+                          onCommit={(change) => editClips([{ loc: block.loc!, prop: 'stabilize', value: change }])} />
+                          <PortraitSection projectId={projectId} clip={raw}
+                          onCommit={(change) => editClips([{ loc: block.loc!, prop: 'portrait', value: change }])} /></React.Fragment>;
+                      }}
                       clipLookOf={clipLookOf}
                       visionPreview={visionPreview}
                       visionStatus={async (id, retry) => {

@@ -17,6 +17,7 @@ import { execFile, spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readVtt } from './captions.mjs';
+import { active as activeDevelop, developOf } from './develop/settings.mjs';
 import { clipFade, clipSpan, kindOf, lutsOf, readFilmFile, srcHref } from './film-doc.mjs';
 import { acquireNvencSlot, hardwareDecoding } from 'openfilm/kernel/encoders';
 import { guessedColors } from 'openfilm/kernel/seekable';
@@ -169,7 +170,7 @@ export async function layersOf(film, root, entry, graded) {
       /* a video's file, plain or not: what a browser needs a copy of, where it draws it (render.mjs) */
       try { layer.file = fileOf(root, entry, srcHref(clip.src)); } catch { continue; }
       // Reversed cuts are sought by the timeline. The direct decoder reads forward.
-      if (clip.reverse) continue;
+      if (clip.reverse || activeDevelop(developOf(clip))) continue;
       if (el.tag !== 'VIDEO' || !el.plain || !(layer.own.w > 0 && layer.own.h > 0)) continue;
       if (el.fit !== 'contain' && el.fit !== 'cover') continue;
       /* its box is the stage */

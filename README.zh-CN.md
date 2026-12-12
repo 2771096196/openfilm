@@ -1,3 +1,9 @@
+# 镜后工坊 · OpenFilm 社区增强分支
+
+在官方剪辑器上增加逐片段视频显影、光学扩散、人像与身体增强、防抖和本地五帧降噪。[查看与官方版的差异、安装方法和实测范围](docs/clip-finishing.zh-CN.md)
+
+## 上游 OpenFilm 项目
+
 <p align="center">
   <img src="docs/logo-light.svg#gh-light-mode-only" alt="OpenFilm" height="48">
   <img src="docs/logo-dark.svg#gh-dark-mode-only" alt="OpenFilm" height="48">

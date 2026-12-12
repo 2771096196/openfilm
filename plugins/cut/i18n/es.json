@@ -131,6 +131,14 @@
     "wordFx_underline": "Subrayado"
   },
   "clipAttrs": {
+    "portrait": "Ajustes de retrato (requieren regenerar)",
+    "effectAdded": "Se añadió «{name}» al clip",
+    "maskLimit": "Un clip admite un máximo de 8 máscaras locales.",
+    "pictureOnly": "Suelta el ajuste sobre un clip de vídeo o imagen.",
+    "adjustments": "Ajustes y efectos",
+    "develop": "Revelado de vídeo (curvas, niveles, HSL, máscaras locales)",
+    "grade": "Filtros / ajustes rápidos de color",
+    "developHint": "Incluye interruptores, intensidad y protección manual. El retrato, la estabilización y la reducción de ruido IA se regeneran para el clip de destino; no se copian los medios procesados.",
     "blend": "Fusión (opacidad, modo de fusión)",
     "copied": "Atributos copiados: selecciona clips y pulsa ⌘⇧V para pegarlos",
     "copy": "Copiar atributos",

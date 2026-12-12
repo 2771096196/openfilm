@@ -131,6 +131,14 @@
     "wordFx_underline": "Underline"
   },
   "clipAttrs": {
+    "portrait": "Portrait controls (regenerate to apply)",
+    "effectAdded": "Added “{name}” to the clip",
+    "maskLimit": "A clip can have at most 8 local masks.",
+    "pictureOnly": "Drop an adjustment onto a video or image clip.",
+    "adjustments": "Adjustments and effects",
+    "develop": "Video development (curves, levels, HSL, local masks)",
+    "grade": "Filters / quick color adjustments",
+    "developHint": "Includes effect switches, strength and manual protection. Portrait, stabilization and AI denoising need their own target-clip processing; their cached media is not copied.",
     "blend": "Blending (opacity, blend mode)",
     "copied": "Attributes copied: select clips and press ⌘⇧V to paste them",
     "copy": "Copy attributes",

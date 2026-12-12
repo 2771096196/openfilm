@@ -1646,7 +1646,7 @@ export const ja: Words = {
     shape_portraitRight: '縦型編集（右）',
     shape_portraitLeft: '縦型編集（左）',
     shape_reset: '現在のレイアウトをリセット',
-    preset_standard: "デフォルト",
+    preset_color: 'カラーグレーディング', preset_standard: "デフォルト",
     editLayout: "レイアウトを編集",
     title: 'レイアウト',
     assets: "ライブラリ",

@@ -4,6 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { checkSignedNode, fetchNode, nodeEntitlements, signedWith, untarEntry } from './bundled-node.mjs';
 
@@ -46,7 +47,7 @@ const UNSIGNED_MEMORY = 'com.apple.security.cs.allow-unsigned-executable-memory'
 test('the Mac Node is signed with the compiler on an Apple chip, and executable memory too on an Intel one (#549); the app with no more than before', { skip: !mac }, () => {
   assert.deepEqual(plist(nodeEntitlements('arm64')), { [JIT]: true });
   assert.deepEqual(plist(nodeEntitlements('x64')), { [JIT]: true, [UNSIGNED_MEMORY]: true });
-  assert.equal(UNSIGNED_MEMORY in plist(new URL('../build/entitlements.mac.plist', import.meta.url).pathname), false);
+  assert.equal(UNSIGNED_MEMORY in plist(fileURLToPath(new URL('../build/entitlements.mac.plist', import.meta.url))), false);
   assert.throws(() => nodeEntitlements('ia32'), /no Mac Node for ia32/);
   /* release.mjs builds as it is run, so how it signs is read as written */
   const release = readFileSync(new URL('./release.mjs', import.meta.url), 'utf8');
@@ -69,7 +70,7 @@ test('the release check reads what a program is signed with, and refuses another
     assert.deepEqual(signedWith(program), { runtime: true, entitlements: { [JIT]: true } });
     assert.throws(() => checkSignedNode(program, { arch: 'x64' }), /is signed with the entitlements \{"com.apple.security.cs.allow-jit":true\}, not .*entitlements\.node\.x64\.plist/);
     /* a program the app signed with its own entitlements (camera, microphone) */
-    sign(program, { entitlements: new URL('../build/entitlements.mac.plist', import.meta.url).pathname });
+    sign(program, { entitlements: fileURLToPath(new URL('../build/entitlements.mac.plist', import.meta.url)) });
     assert.throws(() => checkSignedNode(program, { arch: 'arm64' }), /is signed with the entitlements/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

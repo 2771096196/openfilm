@@ -60,3 +60,9 @@ Corporation), fetched likewise.
 OpenFilm's line of words (`library/text/text`) draws with two typefaces under the **SIL Open Font License 1.1**:
 **Smiley Sans** (得意黑, © atelierAnchor) and **ZCOOL KuaiLe** (站酷快乐体, © The ZCOOL KuaiLe Project Authors); each font's license is beside it in
 `library/text/text/files/fonts/`.
+
+## Community finishing tools
+
+The local portrait renderer adapts ctbot000/face-beautifier under its MIT license. Its [source record](../../plugins/film/lib/portrait/vendor/UPSTREAM.md) and [license](../../plugins/film/lib/portrait/vendor/LICENSE) accompany the adapted renderer. This path uses MediaPipe Tasks Vision 0.10.32 for face and pose landmarks, alongside the upstream editor's own version. The processor downloads the specified model revisions and checks their hashes before inference.
+
+Motion estimation uses the Apache-2.0 OpenCV.js distribution packaged by [TechStark](https://github.com/TechStark/opencv-js). Temporal denoising uses [FastDVDnet](https://github.com/m-tassano/fastdvdnet). Its MIT [license](../../plugins/film/lib/denoise/vendor/LICENSE) and [source record](../../plugins/film/lib/denoise/vendor/SOURCE.md) accompany the network definition. The optional Python environment installs PyTorch and NumPy with their respective distribution notices. Model weights for these additions are installed separately.

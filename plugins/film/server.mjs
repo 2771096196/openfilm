@@ -1,4 +1,8 @@
 // @ts-check
+import { denoiseRoutes } from './server/denoise.mjs';
+import { developRoutes } from './server/develop.mjs';
+import { portraitRoutes } from './server/portrait.mjs';
+import { stabilizationRoutes } from './server/stabilize.mjs';
 /**
  * The film library's server code (studio/server/plugin-servers.mjs, plugin-hooks.mjs), answered under
  * `/api/plugins/film/` while a plugin that needs the film is on, and what it tells the kernel's version history of the
@@ -632,6 +636,10 @@ export default (studio) => {
       }
     },
     /* the film's lines and their look, put in another language, written down from what is said (captions.mjs) */
+    ...answered('denoise', ['POST', 'GET', 'DELETE'], denoiseRoutes),
+    ...answered('develop', ['POST'], developRoutes),
+    ...answered('portrait', ['POST', 'GET', 'DELETE'], portraitRoutes),
+    ...answered('stabilize', ['POST', 'GET', 'DELETE'], stabilizationRoutes),
     ...answered('captions', ['GET', 'PUT'], async (req, res, at, rest) => captionRoutes(req, res, at, rest, { translate, transcribe: await studio.transcriber() })),
     ...answered('subtitles', ['GET', 'PUT', 'POST'], async (req, res, at, rest) => captionRoutes(req, res, at, rest, { translate, transcribe: await studio.transcriber() })),
     /* a caption track's WebVTT file, read and written whole (caption-tracks.mjs) */

@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+import { pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import { pluginsDir } from '../src/plugins-dir.mjs';
+import { recoverWorkingDirectory } from '../src/cwd.mjs';
 import { parseArgs } from 'node:util';
 
 /* an agent the desktop app started says so (OPENFILM_AGENT): Studio is beside it; any other is in a terminal */
@@ -10,6 +14,7 @@ const USAGE = `openfilm — a film is a function of time: given t, it draws that
 ${[
   ...(IN_APP ? [] : ['  openfilm open    [folder | url]      start or open a project; Studio shows it to the person']),
   '{actions}',
+  '  openfilm develop | portrait | stabilize | denoise    local clip processing; <command> --help for options',
   '  openfilm skills                      the skills installed for this film; `openfilm skill <name>` prints one',
   '  openfilm publish [folder]            check a skill or a workbench as the community\'s review will, before you publish it in OpenFilm',
   '  openfilm <name> [command] …          a command a plugin or a skill brings; its skill or its --help says what it does',
@@ -71,7 +76,9 @@ openfilm skill remove <name>
 
 /* `openfilm` alone: the system prompt (src/system-prompt.mjs) and the skills given here, each in a line (src/skills.mjs promptSkills). `get` takes any options its verb has,
    so it goes to Studio (studio/client.mjs) before the fixed options below are parsed. */
+recoverWorkingDirectory({ candidates: [process.env.OPENFILM_CWD_FALLBACK] });
 const RAW = process.argv.slice(2);
+const enhancements = { portrait: 'portraitCli', develop: 'developCli', stabilize: 'stabilizationCli', denoise: 'denoiseCli' };
 /* the command as the agent can type it here: the one that ran it when it says so (OPENFILM_RUN: the development
    checkout's .dev/bin/openfilm), through npx always the newest (npx keeps the first one it fetched for a bare name),
    else `openfilm` where it is installed */
@@ -107,13 +114,22 @@ if (RAW[0] !== 'update' && !process.env.OPENFILM_PLUGIN) await updateNotice(RAW[
    render, the media's get, Cut's add…), else a connector of this session (src/connector-cli.mjs), else a command a
    plugin someone made brings (src/plugin-commands.mjs), every word after its name its own */
 const OWN = ['open', 'skills', 'skill', 'publish', 'update', 'doctor', 'mcp', 'actions'];
-const ofPlugin = RAW[0] && !RAW[0].startsWith('-') && !OWN.includes(RAW[0])
+const localCommand = Object.hasOwn(enhancements, RAW[0]);
+const ofPlugin = !localCommand && RAW[0] && !RAW[0].startsWith('-') && !OWN.includes(RAW[0])
   ? await (await import('../src/action-cli.mjs')).runActionCommand(RAW, RUN) ?? await (await import('../src/connector-cli.mjs')).runConnectorCommand(RAW, RUN)
     ?? await (await import('../src/plugin-commands.mjs')).runPluginCommand(RAW, RUN)
   : null;
 /* the help with the actions there are now that have a word of their own (src/action-cli.mjs actionUsage) */
 const usageNow = async () => USAGE.replace('{actions}', (await (await import('../src/action-cli.mjs')).actionUsage('openfilm').catch(() => [])).join('\n'));
-if (ofPlugin != null) {
+if (localCommand) {
+  try {
+    const module = await import(pathToFileURL(join(pluginsDir(), 'film', 'lib', RAW[0], 'cli.mjs')).href);
+    await module[enhancements[RAW[0]]](RAW.slice(1));
+  } catch (error) {
+    console.error(`openfilm ${RAW[0]}: ${error.message}`);
+    process.exitCode = 1;
+  }
+} else if (ofPlugin != null) {
   /* the process ends by itself, as after the other commands: process.exit() here, after the answer is printed,
      aborts Node 24.17 on Windows (`Assertion failed: !(handle->flags & UV_HANDLE_CLOSING)`, exit status 127) */
   process.exitCode = ofPlugin;

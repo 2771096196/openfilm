@@ -7,18 +7,19 @@
  * that thing's own values — so `+10` on several opacities raises each. What the properties are stored in (a clip's
  * `style` in film.html, a layer's override) is the panel's business, not the section's.
  */
+import { GRADE_CLIPBOARD_KEY, gradeStateOf, readGradeState, withGradeState, withoutGradeState } from '../lib/grade-state';
 import * as React from 'react';
 import {
-  AlignCenter, AlignJustify, AlignLeft, AlignRight, Ban, ChevronDown, Circle, Crop as CropIcon, Heart, Minus, Plus, RotateCcw, Scan, Square,
+  AlignCenter, AlignJustify, AlignLeft, AlignRight, Ban, ChevronDown, Circle, Copy, ClipboardPaste, Crop as CropIcon, Heart, Minus, Plus, RotateCcw, Scan, Square,
   SquareDashed, Star, Strikethrough, Underline,
 } from 'lucide-react';
 
 import { useLanguage, useLibraryIndex, type useT } from 'openfilm/studio/react';
 import {
   ADJUST_KEYS, adjustOf, backdropBlurCss, backdropBlurOf, BLEND_MODES, cropCss, cropForRatio, cropOf, cropRatio,
-  declarations, FADE_DEFAULT, filterParts, framingCss, framingOf, gradeFilter, gradeOf, INNER_SHADOW_DEFAULT,
+  declarations, FADE_DEFAULT, filterParts, framingCss, framingOf,  INNER_SHADOW_DEFAULT,
   innerShadowCss, innerShadowOf, ownedDeclaration, PLACED_STROKE_DEFAULT, placedStrokeCss, placedStrokeOf, pxOf,
-  radiusCorners, SHADOW_DEFAULT, shadowOf, strokeOf, textColorCss, textColorOf, withAdjust, withGrade, withShadow,
+  radiusCorners, SHADOW_DEFAULT, shadowOf, strokeOf, textColorCss, textColorOf, withAdjust,  withShadow,
   type AdjustKey, type Crop, type Fade, type FadeSide, type InnerShadow, type PlacedStroke, type Shadow,
   type StrokePosition, type StrokeStyle,
 } from '@openfilm/film/page';
@@ -896,40 +897,29 @@ export function AdjustSection({ look, t }: { look: Look; t: T }) {
  * picture as it is), and "−" to take it off. Filters are put on from the library; the adjustments go after one.
  */
 export function FilterSection({ look, t }: { look: Look; t: T }) {
-  const lang = useLanguage();
-  const index = useLibraryIndex();
-  const now = look.common((read) => gradeOf(read('filter')));
-  const item = now && now !== MIXED ? index?.items.find((i) => i.id === now.id && i.grade) : undefined;
-  if (!item?.grade || !now || now === MIXED) return null;
-  const grade = item.grade;
-  const edit = (apply: FieldApply): LookEdit => (read) => {
-    const n = Math.max(0, Math.min(100, Math.round(apply((gradeOf(read('filter'))?.amount ?? 1) * 100))));
-    return { filter: withGrade(read('filter'), gradeFilter(item.id, grade, n / 100)) };
-  };
-  return (
-    <Section
-      id="filter"
-      title={t('plugin.cut.inspector.filter')}
-      aside={(
-        <SectionAction label={t('plugin.cut.inspector.filterRemove')} onClick={() => look.commit((read) => ({ filter: withGrade(read('filter'), null) }))}>
-          <Minus size={12} />
-        </SectionAction>
-      )}
-    >
-      <p className="truncate text-[11.5px] font-medium text-[var(--text)]">{nameOf(item.name, lang)}</p>
-      <SliderField
-        label={t('plugin.cut.inspector.filterAmount')}
-        value={Math.round(now.amount * 100)}
-        min={0}
-        max={100}
-        neutral={0}
-        unit="%"
-        onPreview={(_, apply) => look.preview(edit(apply))}
-        onCommit={(_, apply) => look.commit(edit(apply))}
-        onRevert={() => look.revert()}
-      />
-    </Section>
-  );
+  const lang=useLanguage(),zh=lang==='zh-CN',index=useLibraryIndex();
+  const [notice,setNotice]=React.useState(''),[,refreshClipboard]=React.useState(0);
+  React.useEffect(()=>{const refresh=()=>refreshClipboard(n=>n+1);window.addEventListener('storage',refresh);window.addEventListener('openfilm-filter-clipboard',refresh);return()=>{window.removeEventListener('storage',refresh);window.removeEventListener('openfilm-filter-clipboard',refresh);};},[]);
+  const readCopy=()=>{try{return readGradeState(JSON.parse(localStorage.getItem(GRADE_CLIPBOARD_KEY)??'null'));}catch{return null;}};
+  const copied=readCopy(),common=look.common(gradeStateOf),now=common&&common!==MIXED?common:null;
+  const item=now?index?.items.find(i=>i.id===now.id&&i.grade):undefined;
+  const copiedItem=copied?index?.items.find(i=>i.id===copied.id&&i.grade):undefined;
+  if(!item?.grade&&!copiedItem?.grade)return null;
+  const edit=(apply:FieldApply):LookEdit=>read=>{const state=gradeStateOf(read);if(!state||!item?.grade)return {};const amount=Math.max(0,Math.min(100,Math.round(apply(state.amount*100))))/100;return withGradeState(read,{...state,amount},item.grade);};
+  const copy=()=>{if(!now)return;try{localStorage.setItem(GRADE_CLIPBOARD_KEY,JSON.stringify(now));window.dispatchEvent(new Event('openfilm-filter-clipboard'));setNotice(zh?'已复制滤镜、强度和开关':'Copied filter, amount and enabled state');}catch{setNotice(zh?'无法保存滤镜剪贴板':'Could not save filter clipboard');}};
+  const paste=()=>{const state=readCopy();const target=state?index?.items.find(i=>i.id===state.id&&i.grade):undefined;if(!state||!target?.grade){setNotice(zh?'滤镜不可用，请重新复制':'Filter unavailable; copy it again');return;}look.commit(read=>withGradeState(read,state,target.grade!));setNotice(zh?'已粘贴滤镜参数，可撤销':'Pasted filter settings; Undo is available');};
+  return <Section id="filter" title={t('plugin.cut.inspector.filter')} aside={now?<SectionAction label={t('plugin.cut.inspector.filterRemove')} onClick={()=>{look.commit(withoutGradeState);setNotice('');}}><Minus size={12}/></SectionAction>:null}>
+    {now&&item?.grade?<>
+      <div className="flex min-h-7 items-center gap-2 rounded bg-[var(--bg-field)] px-2">
+        <button type="button" aria-label={zh?'滤镜总开关':'Filter enabled'} aria-pressed={now.enabled} className={`h-6 rounded px-1 text-[11px] font-semibold ${now.enabled?'text-[var(--accent)]':'text-[var(--text-faint)]'}`} onClick={()=>{look.commit(read=>{const state=gradeStateOf(read);return state?withGradeState(read,{...state,enabled:!now.enabled},item.grade!):{};});setNotice(zh?(now.enabled?'滤镜已关闭，参数保留':'滤镜已开启'):(now.enabled?'Filter off; settings kept':'Filter on'));}}>fx</button>
+        <p className="min-w-0 flex-1 truncate text-[11.5px] font-medium text-[var(--text)]">{nameOf(item.name,lang)}</p>
+        <span className="text-[10px] text-[var(--text-faint)]">{zh?(now.enabled?'已开启':'已关闭'):(now.enabled?'On':'Off')}</span>
+      </div>
+      <fieldset disabled={!now.enabled} className="min-w-0 disabled:opacity-50"><SliderField label={t('plugin.cut.inspector.filterAmount')} value={Math.round(now.amount*100)} min={0} max={100} neutral={0} unit="%" onPreview={(_,apply)=>look.preview(edit(apply))} onCommit={(_,apply)=>look.commit(edit(apply))} onRevert={()=>look.revert()}/></fieldset>
+    </>:<p className="text-[11px] text-[var(--text-faint)]">{zh?'此片段可粘贴已复制的滤镜':'Paste the copied filter onto this clip'}</p>}
+    <div className="flex gap-2"><button type="button" disabled={!now} aria-label={zh?'复制滤镜参数':'Copy filter settings'} className="flex h-7 items-center gap-1 rounded bg-[var(--bg-field)] px-2 text-[11px] hover:bg-[var(--bg-hover)] disabled:opacity-40" onClick={copy}><Copy size={12}/>{zh?'复制滤镜':'Copy filter'}</button><button type="button" disabled={!copiedItem?.grade} aria-label={zh?'粘贴滤镜参数':'Paste filter settings'} className="flex h-7 items-center gap-1 rounded bg-[var(--bg-field)] px-2 text-[11px] hover:bg-[var(--bg-hover)] disabled:opacity-40" onClick={paste}><ClipboardPaste size={12}/>{zh?'粘贴滤镜':'Paste filter'}</button></div>
+    {notice?<p role="status" className="text-[10px] text-[var(--text-muted)]">{notice}</p>:null}
+  </Section>;
 }
 
 /* ───────────────────────────── effects ───────────────────────────── */

@@ -131,6 +131,14 @@
     "wordFx_underline": "下划线跟随"
   },
   "clipAttrs": {
+    "portrait": "人像参数（需重新生成）",
+    "effectAdded": "已将“{name}”添加到片段",
+    "maskLimit": "每个片段最多添加 8 个局部蒙版。",
+    "pictureOnly": "请将调节拖到视频或图片片段上。",
+    "adjustments": "调色与效果",
+    "develop": "视频显影（曲线、色阶、HSL、局部蒙版）",
+    "grade": "滤镜／快速调色",
+    "developHint": "包含效果开关、强度与手调保护。人像、去抖和 AI 降噪需要在目标片段重新生成，处理副本不会随属性粘贴。",
     "blend": "混合（不透明度、混合模式）",
     "copied": "已复制属性：选中片段后按 ⌘⇧V 粘贴",
     "copy": "复制属性",

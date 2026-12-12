@@ -147,16 +147,28 @@ cpSync(productFile, join(stage, 'node_modules/openfilm/product.json'));
 const runtime = join(work, 'runtime');
 const { ffmpegDownloadable, fetchFfmpeg } = await import(pathToFileURL(join(desktop, 'src/ffmpeg-runtime.mjs')).href);
 const platform = win ? 'win32' : linux ? 'linux' : 'darwin';
-if (ffmpegDownloadable(platform, arch)) await fetchFfmpeg(join(runtime, 'ffmpeg'), { platform, arch, license: true });
-else console.warn(`No ffmpeg build for ${platform}-${arch}: this app downloads none either; people install their own.`);
-const playwrightPlatform = win
-  ? 'win64'
-  : linux
-    ? 'ubuntu22.04-x64'
-    : arch === 'arm64' ? 'mac15-arm64' : 'mac15';
-run(process.execPath, [join(stage, 'node_modules/playwright-core/cli.js'), 'install', 'chromium-headless-shell'], {
-  env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: join(runtime, 'ms-playwright'), PLAYWRIGHT_HOST_PLATFORM_OVERRIDE: playwrightPlatform },
-});
+const reuse = process.argv.find(arg => arg.startsWith('--runtime-from='))?.slice('--runtime-from='.length);
+if (reuse) {
+  if (official || !mac || arch !== process.arch) throw new Error('--runtime-from requires a local native Mac build');
+  for (const tool of ['ffmpeg', 'ffprobe']) run(join(reuse, 'ffmpeg', tool), ['-version'], { stdio: 'ignore' });
+  const browsers = JSON.parse(readFileSync(join(stage, 'node_modules/playwright-core/browsers.json'), 'utf8')).browsers;
+  const revision = browsers.find(b => b.name === 'chromium-headless-shell')?.revision;
+  if (!revision || !existsSync(join(reuse, 'ms-playwright', `chromium_headless_shell-${revision}`))) {
+    throw new Error('The supplied runtime has a different Chromium revision');
+  }
+  for (const folder of ['ffmpeg', 'ms-playwright']) cpSync(join(reuse, folder), join(runtime, folder), { recursive: true });
+} else {
+  if (ffmpegDownloadable(platform, arch)) await fetchFfmpeg(join(runtime, 'ffmpeg'), { platform, arch, license: true });
+  else console.warn(`No ffmpeg build for ${platform}-${arch}: this app downloads none either; people install their own.`);
+  const playwrightPlatform = win
+    ? 'win64'
+    : linux
+      ? 'ubuntu22.04-x64'
+      : arch === 'arm64' ? 'mac15-arm64' : 'mac15';
+  run(process.execPath, [join(stage, 'node_modules/playwright-core/cli.js'), 'install', 'chromium-headless-shell'], {
+    env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: join(runtime, 'ms-playwright'), PLAYWRIGHT_HOST_PLATFORM_OVERRIDE: playwrightPlatform },
+  });
+}
 const node = await fetchNode(join(runtime, 'node'), { platform, arch });
 if (mac && !nodeSignedByItsMakers(node)) throw new Error(`${node} is not the Node the Node.js Foundation signed.`);
 /* what that Node runs, which it reads only outside the archive */
@@ -166,6 +178,8 @@ const unpacked = nodeProgramFiles(stage, NODE_ENTRIES);
 const linuxIcons = linux ? extractLinuxIcons(join(desktop, 'build/icon.icns'), join(work, 'icons')) : null;
 const builder = require('electron-builder');
 const appId = preview ? 'dev.openfilm.desktop.preview' : 'dev.openfilm.desktop';
+const electronDist = process.argv.find(arg => arg.startsWith('--electron-dist='))?.slice('--electron-dist='.length);
+if (electronDist && official) throw new Error('--electron-dist is for local builds');
 const electronVersion = require('electron/package.json').version;
 const env = unsigned || !mac ? { CSC_IDENTITY_AUTO_DISCOVERY: 'false' } : { APPLE_KEYCHAIN_PROFILE: NOTARY_PROFILE, APPLE_TEAM_ID: TEAM_ID };
 Object.assign(process.env, env);
@@ -253,6 +267,7 @@ await builder.build({
     productName: NAME,
     copyright: 'Copyright © 2026 OpenFilm',
     electronVersion,
+    ...(electronDist ? { electronDist: resolve(electronDist) } : {}),
     asar: true,
     /* what the app's own Node runs (2b): the CLI the agents run, the agents' adapters, OpenFilm's own agent, what Studio
        starts, and every package they need. The rest (the main process's own code, the updater) stays in the archive */

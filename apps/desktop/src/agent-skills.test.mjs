@@ -132,7 +132,7 @@ test('every agent is given one catalogue: by uid, OpenFilm\'s own first, then th
   const w = world();
   mkdirSync(w.openfilmHome, { recursive: true });
   const { skills } = await skillCatalogueFor({ cwd: w.project, mine: join(w.openfilmHome, 'skills'), prefsHome: w.openfilmHome });
-  assert.deepEqual(skills.map((s) => s.name), ['openfilm/film', 'openfilm/media', 'openfilm/cut', 'openfilm/canvas', 'project/brand', 'local/lyric-pv', 'openfilm/replicate']);
+  assert.deepEqual(skills.map((s) => s.name), ['openfilm/film', 'openfilm/develop', 'openfilm/portrait', 'openfilm/stabilize', 'openfilm/media', 'openfilm/cut', 'openfilm/canvas', 'project/brand', 'local/lyric-pv', 'openfilm/replicate']);
   assert.deepEqual(skills.find((s) => s.name === 'openfilm/canvas').after, ['openfilm/media'], 'what it builds on, by the same names');
   assert.equal(skills.find((s) => s.name === 'local/lyric-pv').description, 'lyric-pv skill');
 });
@@ -146,7 +146,7 @@ test("a skill the person turned off, and OpenFilm's own whose plugin is off, is 
   const names = skills.map((s) => s.name);
   assert.ok(!names.includes('project/brand'));
   /* the media still given: the edit needs it, whatever was kept of a switch it no longer has */
-  assert.deepEqual(names.slice(0, 2), ['openfilm/film', 'openfilm/media'], 'OpenFilm\'s own while plugins on need them');
+  assert.deepEqual(names.slice(0, 5), ['openfilm/film', 'openfilm/develop', 'openfilm/portrait', 'openfilm/stabilize', 'openfilm/media'], 'OpenFilm\'s own while plugins on need them');
   assert.ok(!names.includes('openfilm/canvas'));
   assert.ok(names.includes('local/lyric-pv'));
   assert.ok(!JSON.stringify(skills).includes('canvas'), 'the plugin off is not named');

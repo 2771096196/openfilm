@@ -1,0 +1,6 @@
+{
+  "order": 4,
+  "icon": "sparkles",
+  "title": { "en": "Portrait enhancement", "zh-CN": "人像增强" },
+  "summary": { "en": "Local skin smoothing, face and body shaping for a selected clip, with original comparison and restore.", "zh-CN": "所选片段的本地磨皮、美白、柔光、瘦脸、瘦身与拉腿，支持原片对比和恢复。" }
+}

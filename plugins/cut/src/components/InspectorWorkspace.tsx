@@ -119,7 +119,7 @@ export function InspectorWorkspace({ kind, children, label }: {
           ))}
         </div>
         {locked ? <div role="status" data-inspector-locked className={styles.locked}><Lock size={12} aria-hidden />{t('plugin.cut.inspector.trackLocked')}</div> : null}
-        <div className={styles.scroll} ref={scroll} id={`${id}-content`}
+        <div className={styles.scroll} ref={scroll} tabIndex={0} id={`${id}-content`}
           role={tabs.length ? 'tabpanel' : undefined}
           aria-labelledby={tabs.length ? `${id}-${active}` : undefined}>
           {children}

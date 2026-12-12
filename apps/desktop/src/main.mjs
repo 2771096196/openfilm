@@ -50,6 +50,7 @@ import { stepAside } from './update-launch.mjs';
 import { ensureFfmpeg, ffmpegDir, ffmpegDownloadable, ffmpegIn, ffmpegOnPath } from './ffmpeg-runtime.mjs';
 import { PATH_SEP } from './environment.mjs';
 import { firstWindowsApps } from './windows-apps.mjs';
+import { openFolderProject, requestProjectPicker } from './native-project-routing.mjs';
 import { createTabs, projectGone } from './tabs.mjs';
 import { BENCH_MIN, WORKBENCH_NAME, createBenchWindows, placeBenchWindow } from './workbench-windows.mjs';
 import { turnNotice } from './turn-notices.mjs';
@@ -385,6 +386,7 @@ function presentation() {
     canKeep: v => !unresponsivePages.has(v) && !v.webContents.isDestroyed() && !v.webContents.isCrashed(),
     present(id, v) {
       if (!win) return;
+      if (views.has('startup-access')) destroyView('startup-access');
       revealPage(win.contentView, v, views.values());
       /* raised, it shows a picture: one that gives none is drawn again, then loaded anew (page-presentation keepPainted) */
       const front = () => Boolean(win) && !win.isDestroyed() && win.isVisible() && !win.isMinimized() && win.isFocused() && pagePresentation?.currentId() === id;
@@ -709,9 +711,15 @@ function openInTabs(to) {
  * first time, the last project's; none: the projects.
  */
 async function openTabs() {
-  const listed = (await studioApi(ALL_PROJECTS).catch(() => null))?.projects;
+  tabs ??= createTabs({ saved: state.tabs ?? null });
+  const timer = setTimeout(() => {
+    if (!win || quitting || pagePresentation?.currentId() || views.has('startup-access')) return;
+    const access = makeView('startup-access');
+    access.setVisible(true);
+    void access.webContents.loadFile(here('./startup-access.html'));
+  }, 4000);
+  const listed = (await studioApi(ALL_PROJECTS).catch(() => null).finally(() => clearTimeout(timer)))?.projects;
   const projects = listed?.filter((p) => !projectGone(listed, p.id)) ?? [];
-  tabs = createTabs({ saved: state.tabs ?? null });
   /* A failed project-list request leaves the saved tabs available for another try. */
   if (listed) {
     const known = new Set(projects.map((p) => p.id));
@@ -844,8 +852,7 @@ async function openProjectFolder() {
   const folder = await pickFolder();
   if (!folder || !studio) return;
   try {
-    await studioApi('/api/open', 'POST', { path: folder, fallback: 0 });
-    focusWindow();
+    await openFolderProject(folder, { openFolder: path => studioApi('/api/open', 'POST', { path, fallback: 0 }), newTab, focus: focusWindow });
   } catch (error) {
     void dialog.showMessageBox(win, { type: 'warning', message: 'This folder can’t be opened as a project.', detail: error.message });
   }
@@ -1847,7 +1854,7 @@ async function start() {
       devTools: () => (focusedBench()?.view ?? activeView())?.webContents.toggleDevTools(),
       tabs: {
         /* the projects window, in the page in front, to pick the project a new tab shows */
-        open: () => activeView()?.webContents.send('desktop:tabs:pick') ?? views.get(HOME)?.webContents.focus(),
+        open: () => void requestProjectPicker({ contents: activeView()?.webContents, showHome: () => showPage(HOME) }),
         /* an editor's own window in front: it closes, its workbench back among its project's tabs */
         close: () => { const bench = focusedBench(); if (bench) bench.window.close(); else closeTabOrWindow(win, { mac, activeId: tabs?.activeId(), closeTab }); },
         reopen: () => { const tab = tabs?.reopen(); if (tab) showTab(tab.id); },

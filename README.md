@@ -1,3 +1,9 @@
+# Frame Finishing for OpenFilm
+
+An independent community branch for clip-level SDR development, optical diffusion, tracked face and body enhancement, stabilization and local five-frame denoising. Built on upstream 0055095b. [Branch differences, setup and verification (中文)](docs/clip-finishing.zh-CN.md)
+
+## Upstream OpenFilm
+
 <p align="center">
   <img src="docs/logo-light.svg#gh-light-mode-only" alt="OpenFilm" height="48">
   <img src="docs/logo-dark.svg#gh-dark-mode-only" alt="OpenFilm" height="48">

@@ -38,7 +38,7 @@ const msys = (dir) => String(dir).replace(/\\/g, '/').replace(/^([a-z]):/i, (_, 
 export function commandScript(node, cli, { ffmpeg = null, env = {}, platform = '' } = {}) {
   const set = [...Object.entries(env).map(([k, v]) => `${k}=${sq(v)}`), ...(ffmpeg ? [`PATH=${sq(platform === 'win32' ? msys(ffmpeg) : ffmpeg)}:"$PATH"`] : []),
     ...Object.entries(node.env).map(([k, v]) => `${k}=${sq(v)}`)];
-  return `#!/bin/sh\n# OpenFilm's own copy of the openfilm command (written by the app; changes are lost)\n${set.map((s) => `${s} `).join('')}OPENFILM_NO_UPDATE_CHECK=1 exec ${sq(node.command)} ${sq(cli)} "$@"\n`;
+  return `#!/bin/sh\n# OpenFilm's own copy of the openfilm command (written by the app; changes are lost)\nif ! pwd -P >/dev/null 2>&1; then\n  cd -- "$(dirname -- "$0")/.." || exit 1\n  printf '%s\\n' "OpenFilm: the previous working directory was removed; using $PWD. Specify the project path explicitly." >&2\nfi\n${set.map((s) => `${s} `).join('')}OPENFILM_NO_UPDATE_CHECK=1 exec ${sq(node.command)} ${sq(cli)} "$@"\n`;
 }
 
 /** The same for Windows: a `.cmd` (what a command line there finds as `openfilm`). @param {{ command: string, env: Record<string, string> }} node @param {string} cli */
@@ -47,7 +47,7 @@ export function commandScriptWindows(node, cli, { ffmpeg = null, env = {} } = {}
   const esc = (v) => String(v).replace(/%/g, '%%');
   const set = [...Object.entries(env).map(([k, v]) => `set "${k}=${esc(v)}"\r\n`), ...(ffmpeg ? [`set "PATH=${esc(ffmpeg)};%PATH%"\r\n`] : []),
     ...Object.entries(node.env).map(([k, v]) => `set "${k}=${esc(v)}"\r\n`)];
-  return `@echo off\r\nrem OpenFilm's own copy of the openfilm command (written by the app; changes are lost)\r\nsetlocal\r\n${set.join('')}set OPENFILM_NO_UPDATE_CHECK=1\r\n"${esc(node.command)}" "${esc(cli)}" %*\r\n`;
+  return `@echo off\r\nrem OpenFilm's own copy of the openfilm command (written by the app; changes are lost)\r\nsetlocal\r\nif not exist "." (\r\n  cd /d "%~dp0.."\r\n  if errorlevel 1 exit /b 1\r\n  echo OpenFilm: the previous working directory was removed. Specify the project path explicitly. 1>&2\r\n)\r\n${set.join('')}set OPENFILM_NO_UPDATE_CHECK=1\r\n"${esc(node.command)}" "${esc(cli)}" %*\r\n`;
 }
 
 /**

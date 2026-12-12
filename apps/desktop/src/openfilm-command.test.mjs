@@ -14,7 +14,8 @@ test("the openfilm command alone has the app's ffmpeg first and its browser; the
   assert.match(sh, /PLAYWRIGHT_BROWSERS_PATH='\/app\/pw' PATH='\/app\/ffmpeg':"\$PATH" OPENFILM_NO_UPDATE_CHECK=1 exec '\/app\/node' '\/app\/openfilm.mjs' "\$@"\n$/);
   assert.doesNotMatch(commandScript(node, '/c'), /PATH=/);
   const cmd = commandScriptWindows({ command: 'C:\\app\\node.exe', env: {} }, 'C:\\app\\openfilm.mjs', { ffmpeg: 'C:\\app\\ffmpeg', env: { PLAYWRIGHT_BROWSERS_PATH: 'C:\\pw' } });
-  assert.match(cmd, /setlocal\r\nset "PLAYWRIGHT_BROWSERS_PATH=C:\\pw"\r\nset "PATH=C:\\app\\ffmpeg;%PATH%"\r\nset OPENFILM_NO_UPDATE_CHECK=1\r\n"C:\\app\\node.exe" /);
+  assert.match(cmd, /setlocal\r\nif not exist "\." \(/);
+  assert.match(cmd, /set "PLAYWRIGHT_BROWSERS_PATH=C:\\pw"\r\nset "PATH=C:\\app\\ffmpeg;%PATH%"\r\nset OPENFILM_NO_UPDATE_CHECK=1\r\n"C:\\app\\node.exe" /);
 });
 
 test("the installed app's command runs on its own Node, never on the app run as Node; from source, on Electron as Node", () => {

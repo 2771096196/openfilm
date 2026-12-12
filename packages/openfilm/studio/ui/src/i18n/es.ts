@@ -1646,7 +1646,7 @@ export const es: Words = {
     shape_portraitRight: 'Vertical (visor a la derecha)',
     shape_portraitLeft: 'Vertical (visor a la izquierda)',
     shape_reset: 'Restablecer este diseño',
-    preset_standard: "Predeterminado",
+    preset_color: 'Etalonaje', preset_standard: "Predeterminado",
     editLayout: "Editar diseño",
     title: 'Diseño',
     assets: "Biblioteca",

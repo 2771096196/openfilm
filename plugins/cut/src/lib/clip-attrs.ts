@@ -15,12 +15,15 @@
  *
  * Pure: the editor reads the copy from film.html and writes the edits it gives back (lib/film-clip-edits).
  */
-import { declared, filmSrcKind, isLibraryText, LOOK_VARS, MOTION_VARS, RUN_STYLE, withDeclarations, withoutRunKeys, withVars } from '@openfilm/film/page';
+import { filterParts, isMaskStroke, declared, filmSrcKind, isLibraryText, LOOK_VARS, MOTION_VARS, RUN_STYLE, withDeclarations, withoutRunKeys, withVars } from '@openfilm/film/page';
+import { GRADE_BYPASS_PROP, gradeBypassValue, gradeStateOf, bypassedGrade } from './grade-state.ts';
+import { parametersOf } from '@openfilm/film/finishing/portrait/settings';
+import { normalize as developSettings, sourceKey as developSourceKey } from '@openfilm/film/finishing/develop/settings';
 import { fadeMsOf } from './clip-fade.ts';
 import { maskCss, maskOf, maskStrokeOf, type Mask, type MaskBox, type MaskStroke } from './clip-mask.ts';
 import type { ClipEdit } from './film-clip-edits';
 
-export type AttrGroup = 'place' | 'blend' | 'mask' | 'volume' | 'fade' | 'text' | 'textMotion';
+export type AttrGroup = 'place' | 'blend' | 'mask' | 'develop' | 'grade' | 'portrait' | 'volume' | 'fade' | 'text' | 'textMotion';
 
 type Box = { x: number; y: number; w?: number; h?: number; r?: number };
 /** What a clip's attributes are read from: its row in film.html (lib/film's FilmClip, api's Clip). */
@@ -32,8 +35,10 @@ export interface AttrClip {
   style?: string;
   volume?: number;
   overrides?: readonly unknown[];
+  attrs?: Record<string, string>;
+  time?: readonly number[];
 }
-export const ATTR_GROUPS: readonly AttrGroup[] = ['place', 'blend', 'mask', 'text', 'textMotion', 'volume', 'fade'];
+export const ATTR_GROUPS: readonly AttrGroup[] = ['place', 'blend', 'mask', 'develop', 'grade', 'portrait', 'text', 'textMotion', 'volume', 'fade'];
 
 /** A line of words' look, and its motions: the variables of its `:root` each sets (lib/text-look). */
 const TEXT_LOOK = [...LOOK_VARS, '--size', '--align'];
@@ -48,6 +53,14 @@ export interface CopiedAttrs {
   blend: { opacity: string | null; mode: string | null };
   /** Null: it has none (or one written by hand). */
   mask: { shape: Mask; stroke: MaskStroke | null } | null;
+  /** Undefined: not supported/unreadable; null: neutral development (clear the target's development). */
+  develop?: Record<string, unknown> | null;
+  /** Only color/effect filters; a shadow and a mask stroke belong to the target. */
+  grade?: string | null;
+  /** Validated non-rendering settings of a bypassed library filter. */
+  gradeBypass?: string | null;
+  /** Controls only, never generated pixels, detection tracks or source mappings. */
+  portrait?: Record<string, unknown>;
   volume: number;
   /** Seconds. */
   fade: [number, number];
@@ -67,6 +80,38 @@ function sides(clip: Pick<AttrClip, 'src' | 'sound'>): { picture: boolean; sound
   return { picture: kind !== 'sound', sound: kind === 'video' || kind === 'sound' };
 }
 
+/** Development renders video/still pixels; page clips keep their own CSS/props. */
+function canDevelop(clip: Pick<AttrClip, 'src' | 'sound'>): boolean {
+  const kind = clip.sound ? 'sound' : filmSrcKind(clip.src);
+  return kind === 'video' || kind === 'still';
+}
+
+/** Preserve all settings understood by the shared schema; source-specific processing caches are never read. */
+function copiedDevelopment(clip: AttrClip): Record<string, unknown> | null | undefined {
+  if (!canDevelop(clip)) return undefined;
+  const saved = clip.attrs?.['data-develop'];
+  if (saved == null) return null;
+  try { return structuredClone(developSettings(JSON.parse(saved))) as Record<string, unknown>; }
+  catch { return undefined; }
+}
+
+/** A copy has no target-specific stroke or shadow baked into its color filter. */
+function copiedGrade(style: string): string | null | undefined {
+  const parts = filterParts(declared(style, 'filter'));
+  if (!parts) return undefined;
+  const grade = parts.filter((p) => !isMaskStroke(p) && p.name !== 'drop-shadow').map((p) => `${p.name}(${p.args})`);
+  return grade.length ? grade.join(' ') : null;
+}
+
+/** Replace color filters only, keeping target geometry, edge fades, shadows and mask strokes intact. */
+function withGrade(style: string, grade: string | null): string {
+  const parts = filterParts(declared(style, 'filter'));
+  if (!parts) return style;
+  const tail = parts.filter((p) => isMaskStroke(p) || p.name === 'drop-shadow').map((p) => `${p.name}(${p.args})`);
+  const next = [...(grade ? [grade] : []), ...tail].join(' ');
+  return withDeclarations(style, { filter: next || null });
+}
+
 /** The box a mask is drawn in, when the clip's is sized (only its proportions count). */
 const maskBoxOf = (box: Box | null | undefined): MaskBox | null => (box?.w && box.h ? { w: box.w, h: box.h } : null);
 
@@ -81,6 +126,10 @@ export function attrsOf(clip: AttrClip): CopiedAttrs {
     place: clip.box ? { ...clip.box } : null,
     blend: { opacity: declared(style, 'opacity') ?? null, mode: declared(style, 'mix-blend-mode') ?? null },
     mask: shape ? { shape, stroke: maskStrokeOf(declared(style, 'filter')) ?? null } : null,
+    develop: copiedDevelopment(clip),
+    grade: sides(clip).picture ? copiedGrade(style) : undefined,
+    gradeBypass: sides(clip).picture ? gradeBypassValue(gradeStateOf(prop=>declared(style,prop))) : undefined,
+    portrait: !clip.sound && filmSrcKind(clip.src) === 'video' ? structuredClone(parametersOf(clip) ?? undefined) : undefined,
     volume: clip.volume ?? 1,
     fade: [fadeIn / 1000, fadeOut / 1000],
     text: isLibraryText(clip.src) ? { look: ownVars(clip.overrides, TEXT_LOOK), motion: ownVars(clip.overrides, TEXT_MOTION) } : null,
@@ -90,7 +139,8 @@ export function attrsOf(clip: AttrClip): CopiedAttrs {
 /** The groups a copy has anything for: a picture's for a picture, the sound's for a sound. */
 export function groupsOf(attrs: CopiedAttrs): AttrGroup[] {
   return ATTR_GROUPS.filter((g) => (g === 'place' || g === 'blend' ? attrs.picture : g === 'mask' ? attrs.picture && attrs.mask != null
-    : g === 'text' || g === 'textMotion' ? attrs.text != null : g === 'volume' ? attrs.sound : true));
+    : g === 'develop' ? attrs.develop !== undefined : g === 'grade' ? attrs.picture && attrs.grade !== undefined
+    : g === 'portrait' ? attrs.portrait !== undefined : g === 'text' || g === 'textMotion' ? attrs.text != null : g === 'volume' ? attrs.sound : true));
 }
 
 export interface AttrTarget {
@@ -119,6 +169,18 @@ export function pasteAttrs(attrs: CopiedAttrs, groups: ReadonlySet<AttrGroup>, t
     let style = clip.style ?? '';
     if (can.picture && attrs.picture && groups.has('blend')) {
       style = withDeclarations(style, { opacity: attrs.blend.opacity, 'mix-blend-mode': attrs.blend.mode });
+    }
+    if (can.picture && attrs.picture && attrs.grade !== undefined && groups.has('grade')) {
+      style = withDeclarations(withGrade(style, attrs.grade), { [GRADE_BYPASS_PROP]: gradeBypassValue(bypassedGrade(attrs.gradeBypass??undefined)) });
+    }
+    if (canDevelop(clip) && attrs.develop !== undefined && groups.has('develop')) {
+      /* An explicit paste is a manual edit: it intentionally replaces the chosen settings/protection state. */
+      out.push({ loc, prop: 'develop', value: attrs.develop == null
+        ? { reset: true, sourceKey: developSourceKey(clip) }
+        : { settings: structuredClone(attrs.develop), sourceKey: developSourceKey(clip) } });
+    }
+    if (!clip.sound && filmSrcKind(clip.src) === 'video' && attrs.portrait !== undefined && groups.has('portrait')) {
+      out.push({ loc, prop: 'portrait', value: { mode: 'settings', settings: structuredClone(attrs.portrait) } });
     }
     if (can.picture && attrs.mask && groups.has('mask')) {
       /* in the box the clip has once pasted; a mask of its own written by hand stays */

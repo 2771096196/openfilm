@@ -1107,6 +1107,10 @@ export function LibraryDrawer({ media, mediaScope, onMediaScope, onUpload, onKee
           ))}
           </div>
         </nav>
+        <select aria-label={lang === 'zh-CN' ? '全部素材分类' : 'All categories'}
+          className="max-w-24 bg-transparent px-1 text-xs" value={cat} onChange={event => show(event.target.value as Category)}>
+          {categories.map(id => <option key={id} value={id}>{categoryName(id)}</option>)}
+        </select>
         {bar.over ? (
           <button type="button" onClick={bar.toggle} title={t(bar.end ? 'assetDrawer.catsStart' : 'assetDrawer.catsMore')}
             aria-label={t(bar.end ? 'assetDrawer.catsStart' : 'assetDrawer.catsMore')}

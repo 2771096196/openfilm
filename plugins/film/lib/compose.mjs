@@ -96,6 +96,7 @@ const pageLayers = (/** @type {{ MOVES: string[], MOVED: string[] }} */ { MOVES,
       [css.borderTopLeftRadius, css.borderTopRightRadius, css.borderBottomLeftRadius, css.borderBottomRightRadius, css.borderTopWidth, css.borderRightWidth,
         css.borderBottomWidth, css.borderLeftWidth, css.paddingTop, css.paddingRight, css.paddingBottom, css.paddingLeft].some((v) => parseFloat(v) !== 0) && 'border',
       !['rgba(0, 0, 0, 0)', 'transparent'].includes(css.backgroundColor) && 'background',
+      c.row?.attrs?.['data-develop'] && 'develop',
       c.fade && 'fade', c.anim && 'moving picture',
       /--(of|fx)-/.test(String(c.row?.style ?? '').replace(/--of-lut\s*:[^;]*;?/g, '')) && 'effect',
     ].filter(Boolean);

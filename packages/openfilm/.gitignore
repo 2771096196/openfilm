@@ -16,3 +16,5 @@ library/stickers/emoji/
 library/models/
 # each template's example, with its music (scripts/library-previews.mjs): published with the library likewise
 library/examples/
+
+studio/ui/.*-fixture-*/

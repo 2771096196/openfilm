@@ -62,7 +62,7 @@ test('an agent is given the skills the plugins on bring and require, each after 
   const h = home();
   const names = () => offeredSkills(where(h)).given.map((s) => s.name);
   /* as made: the cut and the canvas on, each with its skill; the film and the media are theirs to need */
-  assert.deepEqual(names(), ['film', 'media', 'cut', 'canvas']);
+  assert.deepEqual(names(), ['film', 'develop', 'portrait', 'stabilize', 'media', 'cut', 'canvas']);
   /* the browser not got yet: never named, as no plugin that is off is */
   assert.doesNotMatch(promptSkills(where(h)), /browser/);
   setPluginOn('browser', true, h);
@@ -70,7 +70,7 @@ test('an agent is given the skills the plugins on bring and require, each after 
   /* the skills each in a line by its full name, and no more */
   const [head, ...given] = promptSkills(where(h)).trim().split('\n');
   assert.match(head, /^Skills \(`openfilm skill <name>…` prints them/);
-  assert.deepEqual(given.map((line) => /^- `(openfilm\/[a-z]+)`( \(after [^)]+\))?: \S/.exec(line)?.[1]), ['openfilm/film', 'openfilm/media', 'openfilm/cut', 'openfilm/canvas', 'openfilm/browser'], 'each in a line, and no more');
+  assert.deepEqual(given.map((line) => /^- `(openfilm\/[a-z]+)`( \(after [^)]+\))?: \S/.exec(line)?.[1]), ['openfilm/film', 'openfilm/develop', 'openfilm/portrait', 'openfilm/stabilize', 'openfilm/media', 'openfilm/cut', 'openfilm/canvas', 'openfilm/browser'], 'each in a line, and no more');
   /* the canvas and the browser: no film to write, so the agent is not told how one is, nor of the cut turned off */
   setPluginOn('cut', false, h);
   assert.deepEqual(names(), ['media', 'canvas', 'browser']);
@@ -89,12 +89,12 @@ test('a skill of OpenFilm\'s own has no switch of its own: the plugin it goes wi
   setSkillOn('openfilm/media', false, h);
   setSkillOn('openfilm/canvas', false, h);
   assert.match(promptSkills(where(h)), /^- `openfilm\/media`:/m);
-  assert.deepEqual(names(), ['film', 'media', 'cut', 'canvas']);
+  assert.deepEqual(names(), ['film', 'develop', 'portrait', 'stabilize', 'media', 'cut', 'canvas']);
   /* the cut is a plugin like any other, with its skill: the film's is its library's, there while anything on needs
      it, as the media's is while the canvas is; a library goes first, as what the others build on */
   assert.throws(() => setPluginOn('media', false, h), /is a library/);
   setPluginOn('canvas', false, h);
-  assert.deepEqual(names(), ['film', 'media', 'cut'], 'the cut needs the media too');
+  assert.deepEqual(names(), ['film', 'develop', 'portrait', 'stabilize', 'media', 'cut'], 'the cut needs the media too');
 });
 
 test('OpenFilm comes with the cut, the canvas and the browser, the connectors, the services, and the two libraries they build on', async () => {
@@ -116,9 +116,9 @@ test('OpenFilm comes with the cut, the canvas and the browser, the connectors, t
   assert.deepEqual(PLUGINS.filter((p) => p.library).map((p) => p.id), ['film', 'media']);
   assert.equal(PLUGINS.some((p) => p.soon), false, 'nothing listed that is not made: the Community lists what can be got');
   /* the film's and the media's skills are their libraries': each there while a plugin on needs it */
-  assert.deepEqual(coreSkills().map((skill) => [skill.name, pluginOfSkill(skill.name)]), [['film', 'film'], ['cut', 'cut'], ['media', 'media'], ['canvas', 'canvas'], ['browser', 'browser'], ...LOCAL.map((id) => [id, id])]);
+  assert.deepEqual(coreSkills().map((skill) => [skill.name, pluginOfSkill(skill.name)]), [['film', 'film'], ['develop', 'film'], ['portrait', 'film'], ['stabilize', 'film'], ['cut', 'cut'], ['media', 'media'], ['canvas', 'canvas'], ['browser', 'browser'], ...LOCAL.map((id) => [id, id])]);
   assert.deepEqual(PLUGINS.map((p) => [p.id, p.skills, p.requires]),
-    [['film', ['film'], []], ['cut', ['cut'], ['film', 'media']], ['media', ['media'], []], ['canvas', ['canvas'], ['media']], ['browser', ['browser'], []], ...CONNECTORS.map((id) => [id, LOCAL.includes(id) ? [id] : [], []]), ...SERVICES.map((id) => [id, [], []])]);
+    [['film', ['film', 'develop', 'portrait', 'stabilize'], []], ['cut', ['cut'], ['film', 'media']], ['media', ['media'], []], ['canvas', ['canvas'], ['media']], ['browser', ['browser'], []], ...CONNECTORS.map((id) => [id, LOCAL.includes(id) ? [id] : [], []]), ...SERVICES.map((id) => [id, [], []])]);
   assert.deepEqual(PLUGINS.filter((p) => p.local).map((p) => [p.id, p.local?.app, Object.values(p.mcpServers ?? {}).map((s) => s.type)]),
     [['blender', 'Blender', ['stdio']], ['davinci-resolve', 'DaVinci Resolve Studio', ['stdio']]]);
   /* those connected by a key their service gives the person, in place of a sign-in (src/user-config.mjs): each asks for
@@ -179,7 +179,8 @@ test('an official plugin is one folder: each skill it names is in its skills/<na
   }
   /* every skill of OpenFilm's own is a plugin's, a library's too: none goes with no plugin */
   assert.deepEqual(coreSkills().map((s) => [s.name, s.uid, s.folder]), [
-    ['film', 'openfilm/film', pluginSkillDir('film', 'film')], ['cut', 'openfilm/cut', pluginSkillDir('cut', 'cut')],
+    ['film', 'openfilm/film', pluginSkillDir('film', 'film')],
+    ...['develop', 'portrait', 'stabilize'].map(name => [name, 'openfilm/'+name, pluginSkillDir('film', name)]), ['cut', 'openfilm/cut', pluginSkillDir('cut', 'cut')],
     ['media', 'openfilm/media', pluginSkillDir('media', 'media')], ['canvas', 'openfilm/canvas', pluginSkillDir('canvas', 'canvas')],
     ['browser', 'openfilm/browser', pluginSkillDir('browser', 'browser')],
     ['blender', 'openfilm/blender', pluginSkillDir('blender', 'blender')], ['davinci-resolve', 'openfilm/davinci-resolve', pluginSkillDir('davinci-resolve', 'davinci-resolve')],

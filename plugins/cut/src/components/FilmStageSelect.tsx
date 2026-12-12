@@ -1456,7 +1456,7 @@ function FilmStageSelectImpl({
       const el = e.target as HTMLElement | null;
       if (
         inHostPanel(el)
-        || el?.closest('[data-film-select], [data-work-mode]')
+        || el?.closest('[data-film-select], [data-work-mode], [data-layout-trigger]')
         || el?.closest('[role="menu"]')
         || el?.closest('[data-film-inspector]')
         || el?.closest('[role="separator"]')

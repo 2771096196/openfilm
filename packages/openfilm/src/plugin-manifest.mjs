@@ -83,8 +83,9 @@ export function readManifest(folder) {
   }
   const name = typeof raw.name === 'string' ? raw.name : '';
   if (!name || !PLUGIN_NAME.test(name)) return { manifest: null, problems: [...problems, `its name is not one a plugin may have (lowercase letters and digits, words joined by single hyphens, at most 64): ${JSON.stringify(raw.name ?? null)}`] };
+  const skills = skillsIn(folder);
   /** @type {Manifest} */
-  const manifest = { name, openfilm: {}, skills: skillsIn(folder), from };
+  const manifest = { name, openfilm: {}, skills: skills.includes(name) ? [name, ...skills.filter(skill => skill !== name)] : skills, from };
   for (const key of /** @type {const} */ (['version', 'description', 'homepage', 'repository', 'license'])) {
     const value = text(raw[key]);
     if (value) manifest[key] = value;

@@ -1,0 +1,15 @@
+#!/bin/sh
+# The local enhanced build; keep its Studio separate from the official application.
+PORTRAIT_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+export OPENFILM_CWD_FALLBACK="${OPENFILM_CWD_FALLBACK:-$PORTRAIT_ROOT}"
+# A shell can outlive an agent's preparation directory. Recover before Node/npm initialize; a valid project stays.
+if ! pwd -P >/dev/null 2>&1; then
+  cd -- "$OPENFILM_CWD_FALLBACK" 2>/dev/null || cd -- "$PORTRAIT_ROOT" || exit 1
+  printf '%s\n' "OpenFilm：原工作目录已被移除，已切换到 $PWD；请显式指定工程路径。" >&2
+fi
+export OPENFILM_HOME="${OPENFILM_PORTRAIT_HOME:-$HOME/.openfilm-preview}"
+export OPENFILM_SHARED_HOME="$HOME/.openfilm"
+export OPENFILM_STUDIO_PORT=4777
+export OPENFILM_NO_UPDATE_CHECK=1
+export OPENFILM_RUN="$PORTRAIT_ROOT/scripts/portrait-openfilm"
+exec node "$PORTRAIT_ROOT/packages/openfilm/bin/openfilm.mjs" "$@"
