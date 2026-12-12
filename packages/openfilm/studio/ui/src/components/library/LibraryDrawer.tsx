@@ -12,6 +12,7 @@
  * Enter or its "+" puts it in the film where the try showed it; a drag puts it where it is let go. A star keeps
  * it among the favorites, for every project.
  */
+import { MenuSelect } from '../MenuSelect';
 import { onRevealInLibrary, takeRevealed, type Revealed } from '@/lib/library-reveal';
 import React from 'react';
 import { createPortal, flushSync } from 'react-dom';
@@ -1107,10 +1108,9 @@ export function LibraryDrawer({ media, mediaScope, onMediaScope, onUpload, onKee
           ))}
           </div>
         </nav>
-        <select aria-label={lang === 'zh-CN' ? '全部素材分类' : 'All categories'}
-          className="max-w-24 bg-transparent px-1 text-xs" value={cat} onChange={event => show(event.target.value as Category)}>
-          {categories.map(id => <option key={id} value={id}>{categoryName(id)}</option>)}
-        </select>
+        <MenuSelect label={lang === 'zh-CN' ? '全部素材分类' : 'All categories'} size="sm" block={false}
+          menuWidth="content" value={cat} onPick={id => show(id)}
+          groups={[{ choices: categories.map(id => ({ value: id, label: categoryName(id) })) }]} />
         {bar.over ? (
           <button type="button" onClick={bar.toggle} title={t(bar.end ? 'assetDrawer.catsStart' : 'assetDrawer.catsMore')}
             aria-label={t(bar.end ? 'assetDrawer.catsStart' : 'assetDrawer.catsMore')}
